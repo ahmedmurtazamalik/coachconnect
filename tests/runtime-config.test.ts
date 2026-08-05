@@ -17,6 +17,18 @@ describe("runtime and development configuration", () => {
     expect(() => authConfig.getAuthOptions()).toThrow(/Generate AUTH_SECRET|DATABASE_URL/);
   });
 
+  it("disables standalone output on Vercel while preserving it for Docker", async () => {
+    vi.stubEnv("VERCEL", "1");
+    vi.resetModules();
+    const vercelConfig = (await import("@/next.config")).default;
+    expect(vercelConfig.output).toBeUndefined();
+
+    vi.stubEnv("VERCEL", "");
+    vi.resetModules();
+    const dockerConfig = (await import("@/next.config")).default;
+    expect(dockerConfig.output).toBe("standalone");
+  });
+
   it("keeps development services local and demo seeding opt-in", () => {
     const compose = readFileSync(resolve(process.cwd(), "docker-compose.yml"), "utf8");
 
