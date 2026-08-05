@@ -1,0 +1,60 @@
+import { BookingStatus, PrismaClient, UserRole } from "@prisma/client";
+import { buildDemoSlots, DEMO_COACHES, DEMO_PASSWORD_HASH, DEMO_USERS } from "./seed-data";
+
+const prisma = new PrismaClient();
+const SEED_ANCHOR = new Date("2030-01-15T00:00:00.000Z");
+
+async function main() {
+  const athlete = await prisma.user.upsert({
+    where: { email: DEMO_USERS.athlete.email },
+    update: { name: DEMO_USERS.athlete.name, passwordHash: DEMO_PASSWORD_HASH, role: UserRole.ATHLETE },
+    create: { ...DEMO_USERS.athlete, passwordHash: DEMO_PASSWORD_HASH, role: UserRole.ATHLETE },
+  });
+
+  const coachByEmail = new Map<string, string>();
+  for (const coach of DEMO_COACHES) {
+    const user = await prisma.user.upsert({
+      where: { email: coach.email },
+      update: { name: coach.name, passwordHash: DEMO_PASSWORD_HASH, role: UserRole.COACH },
+      create: { email: coach.email, name: coach.name, passwordHash: DEMO_PASSWORD_HASH, role: UserRole.COACH },
+    });
+    coachByEmail.set(coach.email, user.id);
+    await prisma.coachProfile.upsert({
+      where: { userId: user.id },
+      update: { headline: coach.headline, bio: coach.bio, hourlyRateCents: coach.hourlyRateCents, locationLabel: coach.locationLabel, sports: coach.sports, specialties: coach.specialties, levels: coach.levels, coachingStyle: coach.coachingStyle, photoPath: coach.photoPath },
+      create: { userId: user.id, headline: coach.headline, bio: coach.bio, hourlyRateCents: coach.hourlyRateCents, locationLabel: coach.locationLabel, sports: coach.sports, specialties: coach.specialties, levels: coach.levels, coachingStyle: coach.coachingStyle, photoPath: coach.photoPath },
+    });
+  }
+
+  for (const slot of buildDemoSlots(SEED_ANCHOR)) {
+    const coachId = coachByEmail.get(slot.coachEmail);
+    if (!coachId) throw new Error(`Missing seeded coach ${slot.coachEmail}`);
+    await prisma.availabilitySlot.upsert({
+      where: { coachId_startsAt: { coachId, startsAt: slot.startsAt } },
+      update: { endsAt: slot.endsAt },
+      create: { coachId, startsAt: slot.startsAt, endsAt: slot.endsAt },
+    });
+  }
+
+  const demoCoachId = coachByEmail.get(DEMO_USERS.coach.email);
+  if (!demoCoachId) throw new Error("Missing primary demo coach");
+  const completedSlot = await prisma.availabilitySlot.upsert({
+    where: { coachId_startsAt: { coachId: demoCoachId, startsAt: new Date("2026-07-01T10:00:00.000Z") } },
+    update: {},
+    create: { coachId: demoCoachId, startsAt: new Date("2026-07-01T10:00:00.000Z"), endsAt: new Date("2026-07-01T11:00:00.000Z") },
+  });
+  await prisma.booking.upsert({
+    where: { slotId: completedSlot.id },
+    update: { status: BookingStatus.COMPLETED },
+    create: { athleteId: athlete.id, coachId: demoCoachId, slotId: completedSlot.id, status: BookingStatus.COMPLETED, goal: "Improve serve consistency" },
+  });
+
+  console.info(`Seeded ${DEMO_COACHES.length} coaches and one athlete.`);
+}
+
+main()
+  .catch((error: unknown) => {
+    console.error("Database seed failed", error);
+    process.exitCode = 1;
+  })
+  .finally(async () => prisma.$disconnect());
