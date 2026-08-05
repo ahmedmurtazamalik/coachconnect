@@ -1,4 +1,45 @@
-import { coachProfileSchema, type CoachProfileInput } from "./schemas";
+import { coachProfileSchema, type CoachProfileInput, type CoachSearchFilters } from "./schemas";
+
+type CoachSearchRecord = {
+  name: string;
+  headline: string;
+  sports: readonly string[];
+  specialties: readonly string[];
+  coachingStyle: string;
+};
+
+type ProfileSlot = {
+  startsAt: Date;
+  booking: { id: string } | null;
+};
+
+export function summarizeRatings(ratings: readonly number[]) {
+  return {
+    rating: ratings.length ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length : null,
+    reviewCount: ratings.length,
+  };
+}
+
+export function listBookableSlots<T extends ProfileSlot>(slots: readonly T[], now = new Date()): T[] {
+  return slots
+    .filter((slot) => slot.startsAt > now && slot.booking === null)
+    .sort((left, right) => left.startsAt.getTime() - right.startsAt.getTime());
+}
+
+export function filterCoachSummaries<T extends CoachSearchRecord>(
+  coaches: readonly T[],
+  filters: CoachSearchFilters,
+): T[] {
+  const keyword = filters.keyword?.toLocaleLowerCase();
+
+  return coaches.filter((coach) => {
+    if (filters.sport && !coach.sports.includes(filters.sport)) return false;
+    if (!keyword) return true;
+
+    return [coach.name, coach.headline, coach.coachingStyle, ...coach.specialties]
+      .some((value) => value.toLocaleLowerCase().includes(keyword));
+  });
+}
 
 type ProfileActor = {
   id: string;
