@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ATHLETE
+  COACH
+}
+
+enum BookingStatus {
+  CONFIRMED
+  COMPLETED
+}
+
+model User {
+  id              String             @id @default(cuid())
+  email           String             @unique @db.VarChar(255)
+  passwordHash    String             @map("password_hash") @db.VarChar(255)
+  name            String             @db.VarChar(100)
+  role            UserRole
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+  coachProfile    CoachProfile?
+  availability    AvailabilitySlot[] @relation("CoachAvailability")
+  athleteBookings Booking[]          @relation("AthleteBookings")
+  coachBookings   Booking[]          @relation("CoachBookings")
+
+  @@map("users")
+}
+
+model CoachProfile {
+  userId          String   @id @map("user_id")
+  headline        String   @db.VarChar(120)
+  bio             String   @db.Text
+  hourlyRateCents Int      @map("hourly_rate_cents")
+  locationLabel   String   @map("location_label") @db.VarChar(100)
+  sports          String[]
+  specialties     String[]
+  levels          String[]
+  coachingStyle   String   @map("coaching_style") @db.VarChar(100)
+  photoPath       String   @map("photo_path") @db.VarChar(255)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([locationLabel])
+  @@map("coach_profiles")
+}
+
+model AvailabilitySlot {
+  id        String   @id @default(cuid())
+  coachId   String   @map("coach_id")
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at")
+  coach     User     @relation("CoachAvailability", fields: [coachId], references: [id], onDelete: Cascade)
+  booking   Booking?
+
+  @@unique([coachId, startsAt])
+  @@unique([id, coachId])
+  @@index([coachId, startsAt])
+  @@map("availability_slots")
+}
+
+model Booking {
+  id           String           @id @default(cuid())
+  athleteId    String           @map("athlete_id")
+  coachId      String           @map("coach_id")
+  slotId       String           @unique @map("slot_id")
+  status       BookingStatus    @default(CONFIRMED)
+  goal         String?          @db.VarChar(500)
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  athlete      User             @relation("AthleteBookings", fields: [athleteId], references: [id], onDelete: Cascade)
+  coach        User             @relation("CoachBookings", fields: [coachId], references: [id], onDelete: Cascade)
+  slot         AvailabilitySlot @relation(fields: [slotId, coachId], references: [id, coachId], onDelete: Restrict)
+  review       Review?
+  trainingPlan TrainingPlan?
+
+  @@unique([slotId, coachId])
+  @@index([athleteId, createdAt])
+  @@index([coachId, createdAt])
+  @@map("bookings")
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String   @unique @map("booking_id")
+  rating    Int
+  comment   String?  @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at")
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+}
+
+model TrainingPlan {
+  id        String   @id @default(cuid())
+  bookingId String   @unique @map("booking_id")
+  goal      String   @db.VarChar(500)
+  content   Json
+  createdAt DateTime @default(now()) @map("created_at")
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("training_plans")
+}
