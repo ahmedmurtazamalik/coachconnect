@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { ReviewForm } from "@/src/features/reviews/components";
+import { TrainingPlanForm, TrainingPlanView } from "@/src/features/training-plans/components";
 import { cancelBookingAction, completeBookingAction, reserveBookingAction, type BookingState } from "./actions";
 import type { DashboardBooking } from "./queries";
 
@@ -53,6 +55,16 @@ export function BookingCard({ booking, role }: { booking: DashboardBooking; role
         <form action={action} className="mt-4">
           <button className="min-h-11 rounded-xl border border-[var(--foreground)] px-4 font-bold" type="submit">{role === "ATHLETE" ? "Cancel booking" : "Mark completed"}</button>
         </form>
+      )}
+      {role === "ATHLETE" && booking.status === "COMPLETED" && (
+        booking.review
+          ? <p className="mt-5 border-t border-[var(--line)] pt-5 font-semibold">Your review: ★ {booking.review.rating}/5{booking.review.comment ? ` — ${booking.review.comment}` : ""}</p>
+          : <ReviewForm bookingId={booking.id} />
+      )}
+      {role === "ATHLETE" && (
+        booking.trainingPlan
+          ? <TrainingPlanView goal={booking.trainingPlan.goal} plan={booking.trainingPlan.plan} />
+          : <TrainingPlanForm bookingId={booking.id} defaultGoal={booking.goal ?? ""} />
       )}
     </article>
   );

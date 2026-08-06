@@ -1,0 +1,86 @@
+import { describe, expect, it, vi } from "vitest";
+import { generateBookingTrainingPlan } from "@/src/features/training-plans/service";
+
+const plan = {
+  title: "Two-week progression",
+  summary: "Build control before adding speed.",
+  weeks: [1, 2].map((week) => ({
+    week,
+    focus: `Focus ${week}`,
+    sessions: [{ name: "Practice", durationMinutes: 40, activities: ["Warm-up", "Drill"] }],
+  })),
+};
+
+describe("generateBookingTrainingPlan", () => {
+  it("persists a validated plan for the athlete's booking", async () => {
+    const repository = {
+      findBooking: vi.fn().mockResolvedValue({ id: "booking-1", athleteId: "athlete-1", trainingPlan: null }),
+      create: vi.fn().mockResolvedValue({ id: "plan-1" }),
+    };
+    const ai = {
+      parseCoachSearch: vi.fn(),
+      generateTrainingPlan: vi.fn().mockResolvedValue(plan),
+    };
+
+    await expect(generateBookingTrainingPlan(
+      { id: "athlete-1", role: "ATHLETE" },
+      { bookingId: "booking-1", goal: "Improve ball control" },
+      repository,
+      ai,
+    )).resolves.toEqual({ id: "plan-1" });
+
+    expect(repository.create).toHaveBeenCalledWith({ bookingId: "booking-1", goal: "Improve ball control", plan });
+  });
+
+  it("rejects another athlete's booking before calling AI", async () => {
+    const repository = {
+      findBooking: vi.fn().mockResolvedValue({ id: "booking-1", athleteId: "athlete-2", trainingPlan: null }),
+      create: vi.fn(),
+    };
+    const ai = { parseCoachSearch: vi.fn(), generateTrainingPlan: vi.fn() };
+
+    await expect(generateBookingTrainingPlan(
+      { id: "athlete-1", role: "ATHLETE" },
+      { bookingId: "booking-1", goal: "Improve control" },
+      repository,
+      ai,
+    )).rejects.toThrow("NOT_GENERATABLE");
+
+    expect(ai.generateTrainingPlan).not.toHaveBeenCalled();
+  });
+
+  it("rejects a second plan before calling AI", async () => {
+    const repository = {
+      findBooking: vi.fn().mockResolvedValue({
+        id: "booking-1",
+        athleteId: "athlete-1",
+        trainingPlan: { id: "plan-1" },
+      }),
+      create: vi.fn(),
+    };
+    const ai = { parseCoachSearch: vi.fn(), generateTrainingPlan: vi.fn() };
+
+    await expect(generateBookingTrainingPlan(
+      { id: "athlete-1", role: "ATHLETE" },
+      { bookingId: "booking-1", goal: "Improve control" },
+      repository,
+      ai,
+    )).rejects.toThrow("ALREADY_GENERATED");
+
+    expect(ai.generateTrainingPlan).not.toHaveBeenCalled();
+  });
+
+  it("rejects coach generation attempts before calling AI", async () => {
+    const repository = { findBooking: vi.fn(), create: vi.fn() };
+    const ai = { parseCoachSearch: vi.fn(), generateTrainingPlan: vi.fn() };
+
+    await expect(generateBookingTrainingPlan(
+      { id: "coach-1", role: "COACH" },
+      { bookingId: "booking-1", goal: "Improve control" },
+      repository,
+      ai,
+    )).rejects.toThrow("FORBIDDEN");
+
+    expect(ai.generateTrainingPlan).not.toHaveBeenCalled();
+  });
+});
