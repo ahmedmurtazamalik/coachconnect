@@ -5,21 +5,23 @@ import type { TrainingPlan } from "@/src/features/ai/schemas";
 import { generateTrainingPlanAction, type TrainingPlanState } from "./actions";
 
 const initialState: TrainingPlanState = {};
-
-export function TrainingPlanForm({ bookingId, defaultGoal }: { bookingId: string; defaultGoal: string }) {
-  const [state, action, pending] = useActionState(generateTrainingPlanAction.bind(null, bookingId), initialState);
+export function TrainingPlanForm({ bookingId, defaultGoal, regenerating = false }: { bookingId: string; defaultGoal: string; regenerating?: boolean }) {
+  const boundAction = generateTrainingPlanAction.bind(null, bookingId);
+  const [state, action, pending] = useActionState(boundAction, initialState);
   return (
     <section className="mt-5 border-t border-[var(--line)] pt-5">
-      <h4 className="text-lg font-black">Create your training plan</h4>
-      <p className="mt-1 text-sm text-[var(--muted)]">Generate and save one structured practice guide for this booking.</p>
+      <h4 className="text-lg font-black">{regenerating ? "Regenerate training plan" : "Create your training plan"}</h4>
+      <p className="mt-1 text-sm text-[var(--muted)]">
+        {regenerating ? "Generate a replacement while keeping one saved plan for this booking." : "Generate and save one structured practice guide for this booking."}
+      </p>
       <form action={action} className="mt-3 grid gap-3">
         <label className="grid gap-2 font-bold">Training goal
-          <textarea className="min-h-24 rounded-xl border border-[var(--line)] bg-white p-3 font-normal" defaultValue={defaultGoal} maxLength={300} minLength={3} name="goal" required />
+          <textarea className="min-h-24 rounded-xl border border-[var(--line)] bg-white p-3 font-normal" defaultValue={defaultGoal} maxLength={300} minLength={10} name="goal" required />
         </label>
         {state.error && <p aria-live="polite" className="rounded-xl bg-amber-50 p-3 font-semibold text-amber-900">{state.error}</p>}
         {state.success && <p aria-live="polite" className="rounded-xl bg-green-50 p-3 font-semibold text-green-900">{state.success}</p>}
         <button className="min-h-11 rounded-xl bg-[var(--accent)] px-4 font-black text-white disabled:opacity-60" disabled={pending} type="submit">
-          {pending ? "Generating…" : "Generate plan"}
+          {pending ? (regenerating ? "Regenerating…" : "Generating…") : (regenerating ? "Regenerate plan" : "Generate plan")}
         </button>
       </form>
     </section>
@@ -51,7 +53,7 @@ export function TrainingPlanView({ goal, plan }: { goal: string; plan: TrainingP
           </section>
         ))}
       </div>
-      <p className="mt-4 text-sm font-semibold text-[var(--muted)]">AI-generated practice guidance. Not medical advice; stop if you feel pain or unwell.</p>
+      <p className="mt-4 text-sm font-semibold text-[var(--muted)]">General training guidance only; not medical advice.</p>
     </section>
   );
 }

@@ -25,19 +25,19 @@ export async function generateTrainingPlanAction(
       {
         findBooking: (id) => prisma.booking.findUnique({
           where: { id },
-          select: { id: true, athleteId: true, trainingPlan: { select: { id: true } } },
+          select: { id: true, athleteId: true },
         }),
-        create: ({ bookingId: id, goal, plan }) => prisma.trainingPlan.create({
-          data: { bookingId: id, goal, content: plan as Prisma.InputJsonValue },
+        save: ({ bookingId: id, goal, plan }) => prisma.trainingPlan.upsert({
+          where: { bookingId: id },
+          update: { goal, content: plan as Prisma.InputJsonValue },
+          create: { bookingId: id, goal, content: plan as Prisma.InputJsonValue },
           select: { id: true },
         }),
       },
       getAiClient(),
     );
   } catch (error) {
-    if (error instanceof Error && error.message === "ALREADY_GENERATED") return { error: "This booking already has a training plan." };
     if (error instanceof Error && error.message === "NOT_GENERATABLE") return { error: "This booking is not eligible for plan generation." };
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return { error: "This booking already has a training plan." };
     return { error: "We could not generate a safe plan right now. Check the goal and try again later." };
   }
 

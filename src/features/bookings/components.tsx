@@ -62,9 +62,14 @@ export function BookingCard({ booking, role }: { booking: DashboardBooking; role
           : <ReviewForm bookingId={booking.id} />
       )}
       {role === "ATHLETE" && (
-        booking.trainingPlan
-          ? <TrainingPlanView goal={booking.trainingPlan.goal} plan={booking.trainingPlan.plan} />
-          : <TrainingPlanForm bookingId={booking.id} defaultGoal={booking.goal ?? ""} />
+        <>
+          {booking.trainingPlan && <TrainingPlanView goal={booking.trainingPlan.goal} plan={booking.trainingPlan.plan} />}
+          <TrainingPlanForm
+            bookingId={booking.id}
+            defaultGoal={booking.trainingPlan?.goal ?? booking.goal ?? ""}
+            regenerating={Boolean(booking.trainingPlan)}
+          />
+        </>
       )}
     </article>
   );
