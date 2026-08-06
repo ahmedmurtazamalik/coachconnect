@@ -1,7 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { requireRole } from "@/src/features/auth/guards";
 import { getAiClient } from "./config";
 import { aiRequestAllowed } from "./rate-limit";
 import { intentToCoachSearchParams } from "./search";
@@ -12,11 +12,8 @@ export async function naturalLanguageCoachSearchAction(
   _previousState: AiSearchState,
   formData: FormData,
 ): Promise<AiSearchState> {
-  const requestHeaders = await headers();
-  const origin = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim()
-    || requestHeaders.get("x-real-ip")
-    || "unknown";
-  if (!aiRequestAllowed(origin)) return { error: "AI search is temporarily rate-limited. Try again later or use the standard filters." };
+  const actor = await requireRole("ATHLETE");
+  if (!aiRequestAllowed(`search:${actor.id}`)) return { error: "AI search is temporarily rate-limited. Try again later or use the standard filters." };
 
   let intent;
   try {

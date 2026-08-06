@@ -2,7 +2,7 @@ import { z } from "zod";
 import { coachLevels, coachSports } from "../coaches/schemas";
 
 export const coachSearchPromptSchema = z.string().trim().min(3).max(250);
-export const trainingGoalSchema = z.string().trim().min(3).max(300);
+export const trainingGoalSchema = z.string().trim().min(10).max(300);
 
 export const coachSearchIntentSchema = z.object({
   sport: z.enum(coachSports).optional(),
@@ -29,6 +29,16 @@ export const trainingPlanSchema = z.object({
   title: z.string().trim().min(1).max(120),
   summary: z.string().trim().min(1).max(500),
   weeks: z.array(trainingWeekSchema).min(2).max(4),
-}).strict();
+}).strict().superRefine((plan, context) => {
+  plan.weeks.forEach((week, index) => {
+    if (week.week !== index + 1) {
+      context.addIssue({
+        code: "custom",
+        message: "Week numbers must be consecutive and start at 1.",
+        path: ["weeks", index, "week"],
+      });
+    }
+  });
+});
 
 export type TrainingPlan = z.infer<typeof trainingPlanSchema>;

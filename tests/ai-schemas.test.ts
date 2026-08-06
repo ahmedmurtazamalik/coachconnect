@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { coachSearchIntentSchema, trainingPlanSchema } from "@/src/features/ai/schemas";
+import { coachSearchIntentSchema, trainingGoalSchema, trainingPlanSchema } from "@/src/features/ai/schemas";
 import { GeminiAiClient, parseStructuredJson } from "@/src/features/ai/gemini";
 
 describe("coach search intent schema", () => {
@@ -21,6 +21,10 @@ describe("coach search intent schema", () => {
     expect(fetcher).toHaveBeenCalledOnce();
   });
 
+  it("rejects unknown coach-search enum values", () => {
+    expect(coachSearchIntentSchema.safeParse({ sport: "Quidditch", keywords: [] }).success).toBe(false);
+  });
+
   it("accepts bounded filters for real coach queries", () => {
     expect(coachSearchIntentSchema.parse({
       sport: "Basketball",
@@ -33,6 +37,13 @@ describe("coach search intent schema", () => {
       coachingStyle: "patient",
       keywords: ["fundamentals", "footwork"],
     });
+  });
+});
+
+describe("training goal schema", () => {
+  it("requires a goal between 10 and 300 characters", () => {
+    expect(trainingGoalSchema.safeParse("short").success).toBe(false);
+    expect(trainingGoalSchema.safeParse("Build speed").success).toBe(true);
   });
 });
 
@@ -54,6 +65,16 @@ describe("training plan schema", () => {
     const client = new GeminiAiClient({ apiKey: "test-key", model: "test-model", fetcher });
 
     await expect(client.generateTrainingPlan("Improve control")).resolves.toEqual(generatedPlan);
+  });
+
+  it("rejects malformed Gemini training-plan output", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      status: "completed",
+      steps: [{ type: "model_output", content: [{ type: "text", text: "not-json" }] }],
+    }), { status: 200 }));
+    const client = new GeminiAiClient({ apiKey: "test-key", model: "test-model", fetcher });
+
+    await expect(client.generateTrainingPlan("Improve control")).rejects.toThrow("INVALID_AI_RESPONSE");
   });
 
   it("accepts a structured multi-week plan", () => {
@@ -81,6 +102,20 @@ describe("training plan schema", () => {
         },
       ],
     }).weeks).toHaveLength(2);
+  });
+
+  it("rejects duplicate or non-consecutive week numbers", () => {
+    const plan = {
+      title: "Broken progression",
+      summary: "The week sequence is invalid.",
+      weeks: [1, 1].map((week) => ({
+        week,
+        focus: "Foundation",
+        sessions: [{ name: "Practice", durationMinutes: 30, activities: ["Drill"] }],
+      })),
+    };
+
+    expect(trainingPlanSchema.safeParse(plan).success).toBe(false);
   });
 
   it("rejects more than three sessions in a week", () => {
