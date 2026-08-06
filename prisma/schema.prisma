@@ -102,9 +102,10 @@ model Review {
 model TrainingPlan {
   id        String   @id @default(cuid())
   bookingId String   @unique @map("booking_id")
-  goal      String   @db.VarChar(500)
+  goal      String   @db.VarChar(300)
   content   Json
   createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
   booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@map("training_plans")
