@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CoachProfileForm } from "@/src/components/coach-profile-form";
 
 vi.mock("@/src/features/coaches/actions", () => ({
   completeCoachProfileAction: vi.fn(),
 }));
+
+afterEach(cleanup);
 
 describe("CoachProfileForm", () => {
   it("collects the required minimal profile fields", () => {
@@ -20,5 +22,27 @@ describe("CoachProfileForm", () => {
     expect(screen.getByLabelText("Specialties")).toBeTruthy();
     expect(screen.getByLabelText("Hourly rate in dollars")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save profile" })).toBeTruthy();
+  });
+
+  it("prefills an existing coach profile for editing", () => {
+    render(<CoachProfileForm profile={{
+      headline: "Patient basketball development coach",
+      bio: "I build repeatable fundamentals through focused individual sessions.",
+      sports: ["Basketball"],
+      specialties: ["Shooting form", "Ball handling"],
+      levels: ["Beginner", "Intermediate"],
+      coachingStyle: "Patient and technical",
+      hourlyRateCents: 7500,
+      locationLabel: "Central Austin",
+      photoPath: "/coaches/coach-03.jpg",
+    }} />);
+
+    expect(screen.getByRole("heading", { name: "Edit your coach profile" })).toBeTruthy();
+    expect((screen.getByLabelText("Headline") as HTMLInputElement).value).toBe("Patient basketball development coach");
+    expect((screen.getByLabelText("Basketball") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Intermediate") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Specialties") as HTMLInputElement).value).toBe("Shooting form, Ball handling");
+    expect((screen.getByLabelText("Hourly rate in dollars") as HTMLInputElement).value).toBe("75");
+    expect(screen.getByRole("button", { name: "Update profile" })).toBeTruthy();
   });
 });

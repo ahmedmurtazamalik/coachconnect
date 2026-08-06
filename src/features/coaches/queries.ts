@@ -1,5 +1,5 @@
 import { prisma } from "@/src/lib/prisma";
-import type { CoachSearchFilters } from "./schemas";
+import { coachProfileSchema, type CoachProfileInput, type CoachSearchFilters } from "./schemas";
 import { filterCoachSummaries, listBookableSlots, summarizeRatings } from "./service";
 
 export type CoachSummary = {
@@ -105,6 +105,24 @@ export async function getPublicCoachProfile(coachId: string): Promise<PublicCoac
     slots,
     reviews,
   };
+}
+
+export async function getCoachProfileForEditing(userId: string): Promise<CoachProfileInput | null> {
+  const profile = await prisma.coachProfile.findUnique({
+    where: { userId },
+    select: {
+      headline: true,
+      bio: true,
+      sports: true,
+      specialties: true,
+      levels: true,
+      coachingStyle: true,
+      hourlyRateCents: true,
+      locationLabel: true,
+      photoPath: true,
+    },
+  });
+  return profile ? coachProfileSchema.parse(profile) : null;
 }
 
 export async function hasCoachProfile(userId: string): Promise<boolean> {

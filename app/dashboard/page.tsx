@@ -7,7 +7,7 @@ import { listCoachAvailability } from "@/src/features/availability/queries";
 import { requireUser } from "@/src/features/auth/guards";
 import { BookingCard } from "@/src/features/bookings/components";
 import { listAthleteBookings, listCoachBookings } from "@/src/features/bookings/queries";
-import { hasCoachProfile } from "@/src/features/coaches/queries";
+import { getCoachProfileForEditing, hasCoachProfile } from "@/src/features/coaches/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +25,7 @@ export default async function DashboardPage({ searchParams = Promise.resolve({})
 
   const bookings = user.role === "ATHLETE" ? await listAthleteBookings(user.id) : await listCoachBookings(user.id);
   const availability = user.role === "COACH" ? await listCoachAvailability(user.id) : [];
+  const coachProfile = user.role === "COACH" ? await getCoachProfileForEditing(user.id) : null;
 
   return (
     <>
@@ -46,6 +47,13 @@ export default async function DashboardPage({ searchParams = Promise.resolve({})
               {availability.length ? <ul className="mt-4 grid gap-3">{availability.map((slot) => <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--background)] p-4" key={slot.id}><span className="font-semibold">{utcFormat.format(slot.startsAt)} UTC</span>{slot.isBooked ? <span className="font-bold text-[var(--accent)]">Booked</span> : <form action={deleteAvailabilityAction.bind(null, slot.id)}><button className="min-h-11 rounded-lg border border-[var(--foreground)] px-3 font-bold" type="submit">Remove</button></form>}</li>)}</ul> : <p className="mt-3 text-[var(--muted)]">No future availability published.</p>}
             </div>
           </section>
+        )}
+
+        {user.role === "COACH" && coachProfile && (
+          <details className="mt-8 rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-6">
+            <summary className="cursor-pointer text-xl font-black">Edit public profile</summary>
+            <CoachProfileForm profile={coachProfile} />
+          </details>
         )}
 
         <section className="mt-10">
