@@ -1,3 +1,4 @@
+import type { CoachSearchIntent } from "@/src/features/ai/schemas";
 import { coachProfileSchema, type CoachProfileInput, type CoachSearchFilters } from "./schemas";
 
 type CoachSearchRecord = {
@@ -38,6 +39,24 @@ export function filterCoachSummaries<T extends CoachSearchRecord>(
 
     return [coach.name, coach.headline, coach.coachingStyle, ...coach.specialties]
       .some((value) => value.toLocaleLowerCase().includes(keyword));
+  });
+}
+
+export function filterCoachSummariesByIntent<T extends CoachSearchRecord & { levels: readonly string[] }>(
+  coaches: readonly T[],
+  intent: CoachSearchIntent,
+): T[] {
+  const style = intent.coachingStyle?.toLocaleLowerCase();
+  const keywords = intent.keywords.map((keyword) => keyword.toLocaleLowerCase());
+
+  return coaches.filter((coach) => {
+    if (intent.sport && !coach.sports.includes(intent.sport)) return false;
+    if (intent.level && !coach.levels.includes(intent.level)) return false;
+    if (style && !coach.coachingStyle.toLocaleLowerCase().includes(style)) return false;
+
+    const searchable = [coach.name, coach.headline, coach.coachingStyle, ...coach.sports, ...coach.specialties]
+      .map((value) => value.toLocaleLowerCase());
+    return keywords.every((keyword) => searchable.some((value) => value.includes(keyword)));
   });
 }
 

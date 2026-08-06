@@ -1,6 +1,7 @@
+import type { CoachSearchIntent } from "@/src/features/ai/schemas";
 import { prisma } from "@/src/lib/prisma";
 import { coachProfileSchema, type CoachProfileInput, type CoachSearchFilters } from "./schemas";
-import { filterCoachSummaries, listBookableSlots, summarizeRatings } from "./service";
+import { filterCoachSummaries, filterCoachSummariesByIntent, listBookableSlots, summarizeRatings } from "./service";
 
 export type CoachSummary = {
   id: string;
@@ -10,6 +11,7 @@ export type CoachSummary = {
   locationLabel: string;
   sports: string[];
   specialties: string[];
+  levels: string[];
   coachingStyle: string;
   photoPath: string;
   rating: number | null;
@@ -37,6 +39,7 @@ export async function listCoachSummaries(filters: CoachSearchFilters): Promise<C
       locationLabel: profile.locationLabel,
       sports: profile.sports,
       specialties: profile.specialties,
+      levels: profile.levels,
       coachingStyle: profile.coachingStyle,
       photoPath: profile.photoPath,
       rating: ratings.length ? ratings.reduce((sum, review) => sum + review.rating, 0) / ratings.length : null,
@@ -45,6 +48,11 @@ export async function listCoachSummaries(filters: CoachSearchFilters): Promise<C
   });
 
   return filterCoachSummaries(summaries, filters);
+}
+
+export async function listCoachSummariesByIntent(intent: CoachSearchIntent): Promise<CoachSummary[]> {
+  const summaries = await listCoachSummaries({});
+  return filterCoachSummariesByIntent(summaries, intent);
 }
 
 export type PublicCoachProfile = CoachSummary & {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { coachSearchSchema } from "@/src/features/coaches/schemas";
-import { filterCoachSummaries } from "@/src/features/coaches/service";
+import { filterCoachSummaries, filterCoachSummariesByIntent } from "@/src/features/coaches/service";
 
 const coaches = [
   {
@@ -10,6 +10,7 @@ const coaches = [
     sports: ["Basketball"],
     specialties: ["Shooting form", "Ball handling"],
     coachingStyle: "Encouraging and technical",
+    levels: ["Beginner", "Intermediate"],
   },
   {
     id: "coach-2",
@@ -18,6 +19,7 @@ const coaches = [
     sports: ["Running"],
     specialties: ["5K training", "Endurance"],
     coachingStyle: "Patient and structured",
+    levels: ["Beginner", "Advanced"],
   },
 ];
 
@@ -31,6 +33,17 @@ describe("coach discovery", () => {
 
   it("filters by exact sport", () => {
     expect(filterCoachSummaries(coaches, { sport: "Running" }).map((coach) => coach.id)).toEqual(["coach-2"]);
+  });
+
+  it("grounds AI search intent in real profile fields", () => {
+    const matches = filterCoachSummariesByIntent(coaches, {
+      sport: "Running",
+      level: "Beginner",
+      coachingStyle: "patient",
+      keywords: ["endurance"],
+    });
+
+    expect(matches.map((coach) => coach.id)).toEqual(["coach-2"]);
   });
 
   it.each([

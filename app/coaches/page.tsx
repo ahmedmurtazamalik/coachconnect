@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { AiCoachSearchForm } from "@/src/features/ai/components";
+import { parseCoachSearchIntentParams } from "@/src/features/ai/search";
 import { CoachCard, CoachFilters } from "@/src/features/coaches/components";
-import { listCoachSummaries } from "@/src/features/coaches/queries";
+import { listCoachSummaries, listCoachSummariesByIntent } from "@/src/features/coaches/queries";
 import { coachSearchSchema } from "@/src/features/coaches/schemas";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +17,16 @@ export default async function CoachesPage({ searchParams }: CoachesPageProps) {
   const params = await searchParams;
   const parsed = coachSearchSchema.safeParse({ sport: scalar(params.sport) || undefined, keyword: scalar(params.keyword) || undefined });
   const filters = parsed.success ? parsed.data : {};
-  const coaches = await listCoachSummaries(filters);
+  const aiMode = scalar(params.mode) === "ai";
+  const aiIntent = aiMode ? parseCoachSearchIntentParams({
+    sport: scalar(params.sport),
+    level: scalar(params.level),
+    style: scalar(params.style),
+    keywords: scalar(params.keywords),
+  }) : null;
+  const coaches = aiMode
+    ? (aiIntent ? await listCoachSummariesByIntent(aiIntent) : [])
+    : await listCoachSummaries(filters);
 
   return (
     <main className="mx-auto min-h-screen max-w-7xl px-5 py-10 sm:px-8">
@@ -26,9 +37,15 @@ export default async function CoachesPage({ searchParams }: CoachesPageProps) {
         <p className="mt-5 text-lg leading-8 text-[var(--muted)]">Search by sport, specialty, name, or coaching style. Every result is a real profile in CoachConnect.</p>
       </header>
       <CoachFilters filters={filters} />
+      <AiCoachSearchForm />
+      {aiMode && aiIntent && (
+        <p className="mt-4 rounded-xl bg-[var(--surface)] p-4 font-semibold">
+          AI filters: {[aiIntent.sport, aiIntent.level, aiIntent.coachingStyle, ...aiIntent.keywords].filter(Boolean).join(" · ") || "All coaches"}
+        </p>
+      )}
       <div className="mt-6 flex items-center justify-between gap-4">
         <p aria-live="polite" className="font-bold">{coaches.length} {coaches.length === 1 ? "coach" : "coaches"}</p>
-        {(filters.sport || filters.keyword) && <Link className="font-bold text-[var(--accent)] underline" href="/coaches">Clear filters</Link>}
+        {(aiMode || filters.sport || filters.keyword) && <Link className="font-bold text-[var(--accent)] underline" href="/coaches">Clear filters</Link>}
       </div>
       {coaches.length ? (
         <section aria-label="Coach results" className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
