@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AiCoachSearchForm } from "@/src/features/ai/components";
+import { AiCoachSearchForm, AiFilterChips } from "@/src/features/ai/components";
 import { parseCoachSearchIntentParams } from "@/src/features/ai/search";
 import { CoachCard, CoachFilters } from "@/src/features/coaches/components";
 import { listCoachSummaries, listCoachSummariesByIntent } from "@/src/features/coaches/queries";
@@ -13,6 +13,10 @@ function scalar(value: string | string[] | undefined) {
   return typeof value === "string" ? value : undefined;
 }
 
+function multiple(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value : value ? [value] : undefined;
+}
+
 export default async function CoachesPage({ searchParams }: CoachesPageProps) {
   const params = await searchParams;
   const parsed = coachSearchSchema.safeParse({ sport: scalar(params.sport) || undefined, keyword: scalar(params.keyword) || undefined });
@@ -22,7 +26,7 @@ export default async function CoachesPage({ searchParams }: CoachesPageProps) {
     sport: scalar(params.sport),
     level: scalar(params.level),
     style: scalar(params.style),
-    keywords: scalar(params.keywords),
+    keywords: multiple(params.keywords),
   }) : null;
   const coaches = aiMode
     ? (aiIntent ? await listCoachSummariesByIntent(aiIntent) : [])
@@ -38,11 +42,7 @@ export default async function CoachesPage({ searchParams }: CoachesPageProps) {
       </header>
       <CoachFilters filters={filters} />
       <AiCoachSearchForm />
-      {aiMode && aiIntent && (
-        <p className="mt-4 rounded-xl bg-[var(--surface)] p-4 font-semibold">
-          AI filters: {[aiIntent.sport, aiIntent.level, aiIntent.coachingStyle, ...aiIntent.keywords].filter(Boolean).join(" · ") || "All coaches"}
-        </p>
-      )}
+      {aiMode && aiIntent && <AiFilterChips intent={aiIntent} />}
       <div className="mt-6 flex items-center justify-between gap-4">
         <p aria-live="polite" className="font-bold">{coaches.length} {coaches.length === 1 ? "coach" : "coaches"}</p>
         {(aiMode || filters.sport || filters.keyword) && <Link className="font-bold text-[var(--accent)] underline" href="/coaches">Clear filters</Link>}

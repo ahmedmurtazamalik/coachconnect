@@ -1,7 +1,8 @@
+import type { Prisma } from "@prisma/client";
 import type { CoachSearchIntent } from "@/src/features/ai/schemas";
 import { prisma } from "@/src/lib/prisma";
 import { coachProfileSchema, type CoachProfileInput, type CoachSearchFilters } from "./schemas";
-import { filterCoachSummaries, filterCoachSummariesByIntent, listBookableSlots, summarizeRatings } from "./service";
+import { filterCoachSummaries, listBookableSlots, summarizeRatings } from "./service";
 
 export type CoachSummary = {
   id: string;
@@ -18,8 +19,39 @@ export type CoachSummary = {
   reviewCount: number;
 };
 
-export async function listCoachSummaries(filters: CoachSearchFilters): Promise<CoachSummary[]> {
+export function coachWhereFromIntent(intent: CoachSearchIntent): Prisma.CoachProfileWhereInput {
+  const conditions: Prisma.CoachProfileWhereInput[] = [];
+  if (intent.sport) conditions.push({ sports: { has: intent.sport } });
+  if (intent.level) conditions.push({ levels: { has: intent.level } });
+  if (intent.coachingStyle) conditions.push({ coachingStyle: { contains: intent.coachingStyle, mode: "insensitive" } });
+  conditions.push(...intent.keywords.map((keyword): Prisma.CoachProfileWhereInput => {
+    const lower = keyword.toLocaleLowerCase("en-US");
+    const tagVariants = Array.from(new Set([
+      keyword,
+      lower,
+      lower.toLocaleUpperCase("en-US"),
+      lower.charAt(0).toLocaleUpperCase("en-US") + lower.slice(1),
+      lower.replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase("en-US")),
+    ]));
+    return {
+      OR: [
+        { headline: { contains: keyword, mode: "insensitive" } },
+        { bio: { contains: keyword, mode: "insensitive" } },
+        { locationLabel: { contains: keyword, mode: "insensitive" } },
+        { coachingStyle: { contains: keyword, mode: "insensitive" } },
+        { sports: { hasSome: tagVariants } },
+        { specialties: { hasSome: tagVariants } },
+        { levels: { hasSome: tagVariants } },
+        { user: { name: { contains: keyword, mode: "insensitive" } } },
+      ],
+    };
+  }));
+  return conditions.length ? { AND: conditions } : {};
+}
+
+async function loadCoachSummaries(where: Prisma.CoachProfileWhereInput = {}): Promise<CoachSummary[]> {
   const profiles = await prisma.coachProfile.findMany({
+    where,
     include: { user: { select: { name: true } } },
     orderBy: { user: { name: "asc" } },
   });
@@ -47,12 +79,15 @@ export async function listCoachSummaries(filters: CoachSearchFilters): Promise<C
     };
   });
 
-  return filterCoachSummaries(summaries, filters);
+  return summaries;
+}
+
+export async function listCoachSummaries(filters: CoachSearchFilters): Promise<CoachSummary[]> {
+  return filterCoachSummaries(await loadCoachSummaries(), filters);
 }
 
 export async function listCoachSummariesByIntent(intent: CoachSearchIntent): Promise<CoachSummary[]> {
-  const summaries = await listCoachSummaries({});
-  return filterCoachSummariesByIntent(summaries, intent);
+  return loadCoachSummaries(coachWhereFromIntent(intent));
 }
 
 export type PublicCoachProfile = CoachSummary & {
