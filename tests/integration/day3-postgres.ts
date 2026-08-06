@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { submitReview } from "../../src/features/reviews/service";
@@ -20,8 +21,50 @@ const plan = {
   })),
 };
 
+const replacementPlan = {
+  ...plan,
+  title: "Replacement finishing progression",
+  summary: "Replace the earlier plan with finishing consistency work.",
+  weeks: plan.weeks.map((week) => ({
+    ...week,
+    focus: `Replacement focus ${week.week}`,
+  })),
+};
+
 function fulfilled(results: PromiseSettledResult<unknown>[]) {
   return results.filter((result) => result.status === "fulfilled").length;
+}
+
+async function expectDatabaseConstraint(
+  label: string,
+  expected: { prismaCode: string; sqlState: string; marker: string },
+  operation: () => Promise<unknown>,
+) {
+  try {
+    await operation();
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === expected.prismaCode) return;
+    if (
+      error instanceof Prisma.PrismaClientUnknownRequestError
+      && error.message.includes(`code: "${expected.sqlState}"`)
+      && error.message.includes(expected.marker)
+    ) return;
+    throw new Error(`${label} failed with an unexpected database error`, { cause: error });
+  }
+  throw new Error(`${label} unexpectedly succeeded`);
+}
+
+async function retry<T>(label: string, operation: () => Promise<T>, attempts = 5): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, attempt * 1_000));
+    }
+  }
+  throw new Error(`${label} failed after ${attempts} attempts`, { cause: lastError });
 }
 
 async function main() {
@@ -68,43 +111,74 @@ async function main() {
   const planRepository = {
     findBooking: (id: string) => prisma.booking.findUnique({
       where: { id },
-      select: { id: true, athleteId: true, trainingPlan: { select: { id: true } } },
+      select: { id: true, athleteId: true },
     }),
-    create: (input: { bookingId: string; goal: string; plan: typeof plan }) => prisma.trainingPlan.create({
-      data: { bookingId: input.bookingId, goal: input.goal, content: input.plan as Prisma.InputJsonValue },
+    save: (input: { bookingId: string; goal: string; plan: typeof plan }) => prisma.trainingPlan.upsert({
+      where: { bookingId: input.bookingId },
+      update: { goal: input.goal, content: input.plan as Prisma.InputJsonValue },
+      create: { bookingId: input.bookingId, goal: input.goal, content: input.plan as Prisma.InputJsonValue },
       select: { id: true },
     }),
   };
-  const fakeAi = { parseCoachSearch: async () => ({ keywords: [] }), generateTrainingPlan: async () => plan };
-  const planRace = await Promise.allSettled([
-    generateBookingTrainingPlan({ id: athleteId, role: "ATHLETE" }, { bookingId: bookingIds[0], goal: "Improve control" }, planRepository, fakeAi),
-    generateBookingTrainingPlan({ id: athleteId, role: "ATHLETE" }, { bookingId: bookingIds[0], goal: "Improve control" }, planRepository, fakeAi),
-  ]);
-  if (fulfilled(planRace) !== 1) throw new Error(`Expected one plan winner, received ${fulfilled(planRace)}`);
+  let generatedPlan = plan;
+  const fakeAi = { parseCoachSearch: async () => ({ keywords: [] }), generateTrainingPlan: async () => generatedPlan };
+  const initialSave = await generateBookingTrainingPlan(
+    { id: athleteId, role: "ATHLETE" },
+    { bookingId: bookingIds[0], goal: "Improve control" },
+    planRepository,
+    fakeAi,
+  );
+  generatedPlan = replacementPlan;
+  const replacementSave = await generateBookingTrainingPlan(
+    { id: athleteId, role: "ATHLETE" },
+    { bookingId: bookingIds[0], goal: "Build consistent finishing" },
+    planRepository,
+    fakeAi,
+  );
+  const storedPlan = await prisma.trainingPlan.findUnique({ where: { bookingId: bookingIds[0] } });
+  if (!storedPlan || initialSave.id !== replacementSave.id || storedPlan.id !== initialSave.id) throw new Error("Regeneration did not preserve the existing plan row");
+  if (storedPlan.goal !== "Build consistent finishing") throw new Error("Regeneration did not replace the persisted goal");
+  assert.deepEqual(storedPlan.content, replacementPlan, "Regeneration did not replace persisted plan content");
   if (await prisma.trainingPlan.count({ where: { bookingId: bookingIds[0] } }) !== 1) throw new Error("Training-plan uniqueness was not preserved");
 
-  await prisma.review.create({ data: { bookingId: bookingIds[1], rating: 6 } })
-    .then(() => { throw new Error("Out-of-range review unexpectedly succeeded"); })
-    .catch((error) => {
-      if (error instanceof Error && error.message === "Out-of-range review unexpectedly succeeded") throw error;
-    });
-  await prisma.trainingPlan.create({ data: { bookingId: bookingIds[1], goal: "x".repeat(301), content: plan } })
-    .then(() => { throw new Error("Oversized goal unexpectedly succeeded"); })
-    .catch((error) => {
-      if (error instanceof Error && error.message === "Oversized goal unexpectedly succeeded") throw error;
-    });
+  await expectDatabaseConstraint(
+    "Out-of-range review constraint",
+    { prismaCode: "P2004", sqlState: "23514", marker: "reviews_rating_range" },
+    () => prisma.review.create({ data: { bookingId: bookingIds[1], rating: 6 } }),
+  );
+  await expectDatabaseConstraint(
+    "Oversized training goal constraint",
+    { prismaCode: "P2000", sqlState: "22001", marker: "character varying(300)" },
+    () => prisma.trainingPlan.create({ data: { bookingId: bookingIds[1], goal: "x".repeat(301), content: plan } }),
+  );
 
-  console.log(JSON.stringify({ reviewWinners: fulfilled(reviewRace), planWinners: fulfilled(planRace), constraints: "enforced" }));
+  console.log(JSON.stringify({ reviewWinners: fulfilled(reviewRace), regeneration: "replaced", constraints: "enforced" }));
 }
 
-main().finally(async () => {
-  await prisma.review.deleteMany({ where: { bookingId: { in: bookingIds } } });
-  await prisma.trainingPlan.deleteMany({ where: { bookingId: { in: bookingIds } } });
-  await prisma.booking.deleteMany({ where: { id: { in: bookingIds } } });
-  await prisma.availabilitySlot.deleteMany({ where: { id: { in: slotIds } } });
-  await prisma.user.deleteMany({ where: { id: { in: [athleteId, otherAthleteId, coachId] } } });
-  await prisma.$disconnect();
-}).catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+async function cleanupFixtures() {
+  const cleanupErrors: unknown[] = [];
+  const operations: Array<[string, () => Promise<unknown>]> = [
+    ["review cleanup", () => prisma.review.deleteMany({ where: { bookingId: { in: bookingIds } } })],
+    ["training-plan cleanup", () => prisma.trainingPlan.deleteMany({ where: { bookingId: { in: bookingIds } } })],
+    ["booking cleanup", () => prisma.booking.deleteMany({ where: { id: { in: bookingIds } } })],
+    ["availability cleanup", () => prisma.availabilitySlot.deleteMany({ where: { id: { in: slotIds } } })],
+    ["user cleanup", () => prisma.user.deleteMany({ where: { id: { in: [athleteId, otherAthleteId, coachId] } } })],
+  ];
+  for (const [label, operation] of operations) {
+    await retry(label, operation).catch((error) => cleanupErrors.push(error));
+  }
+  await prisma.$disconnect().catch((error) => cleanupErrors.push(error));
+  if (cleanupErrors.length) throw new AggregateError(cleanupErrors, "Day 3 PostgreSQL fixture cleanup failed");
+}
+
+main()
+  .catch((error) => {
+    console.error("Day 3 PostgreSQL acceptance failed", error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await cleanupFixtures().catch((error) => {
+      console.error(error);
+      process.exitCode = 1;
+    });
+  });

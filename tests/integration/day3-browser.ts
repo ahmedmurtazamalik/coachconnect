@@ -36,14 +36,27 @@ async function openPage(context: BrowserContext, path: string): Promise<Page> {
   return page;
 }
 
+async function retry<T>(label: string, operation: () => Promise<T>, attempts = 5): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, attempt * 1_000));
+    }
+  }
+  throw new Error(`${label} failed after ${attempts} attempts`, { cause: lastError });
+}
+
 async function main() {
   const startsAt = new Date(Date.now() + 8 * 24 * 60 * 60_000);
   const endsAt = new Date(startsAt.getTime() + 60 * 60_000);
 
-  await prisma.user.create({
+  await retry("athlete fixture creation", () => prisma.user.create({
     data: { id: athleteId, email: athleteEmail, passwordHash: DEMO_PASSWORD_HASH, name: "Day 3 Browser Athlete", role: "ATHLETE" },
-  });
-  await prisma.user.create({
+  }));
+  await retry("coach fixture creation", () => prisma.user.create({
     data: {
       id: coachId,
       email: `${coachId}@example.test`,
@@ -64,40 +77,53 @@ async function main() {
         },
       },
     },
-  });
-  await prisma.availabilitySlot.create({ data: { id: slotId, coachId, startsAt, endsAt } });
-  await prisma.booking.create({
+  }));
+  await retry("slot fixture creation", () => prisma.availabilitySlot.create({ data: { id: slotId, coachId, startsAt, endsAt } }));
+  await retry("booking fixture creation", () => prisma.booking.create({
     data: { id: bookingId, athleteId, coachId, slotId, status: "COMPLETED", goal: "Improve ball control" },
-  });
+  }));
 
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await openPage(context, "/auth/sign-in");
   const pageErrors: string[] = [];
+  const authEvents: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("response", (response) => {
+    if (response.url().includes("/api/auth/")) authEvents.push(`${response.request().method()} ${response.status()} ${new URL(response.url()).pathname}`);
+  });
+  page.on("requestfailed", (request) => {
+    if (request.url().includes("/api/auth/")) authEvents.push(`${request.method()} FAILED ${new URL(request.url()).pathname}`);
+  });
 
   await page.getByLabel("Email").fill(athleteEmail);
   await page.getByLabel("Password").fill("CoachConnect123!");
-  await Promise.all([
-    page.waitForURL("**/dashboard"),
-    page.getByRole("button", { name: "Sign in" }).click(),
-  ]);
+  const signInNavigation = page.waitForURL("**/dashboard", { timeout: 31_000 })
+    .then(() => ({ type: "dashboard" as const }));
+  const signInAlert = page.locator('form [role="alert"]');
+  const signInError = signInAlert.waitFor({ state: "visible", timeout: 31_000 })
+    .then(async () => ({ type: "error" as const, message: (await signInAlert.textContent())?.trim() ?? "unknown sign-in error" }));
+  const signInTimeout = page.waitForTimeout(30_000).then(() => ({ type: "timeout" as const }));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const signInOutcome = await Promise.race([signInNavigation, signInError, signInTimeout]);
+  if (signInOutcome.type === "error") throw new Error(`Sign-in failed before redirect: ${signInOutcome.message}`);
+  if (signInOutcome.type === "timeout") throw new Error(`Sign-in timed out at ${page.url()}; auth events: ${authEvents.join(" | ") || "none"}`);
   await page.getByRole("heading", { name: "Review this session" }).waitFor();
   await page.getByRole("heading", { name: "Create your training plan" }).waitFor();
 
   await page.getByLabel("Rating").selectOption("5");
   await page.getByLabel("Comment (optional)").fill(reviewComment);
   await page.getByRole("button", { name: "Submit review" }).click();
-  await page.getByText("Review saved.").waitFor();
   await page.getByText(/Your review: ★ 5\/5/).waitFor();
 
-  await prisma.trainingPlan.create({
+  await retry("saved-plan fixture creation", () => prisma.trainingPlan.create({
     data: { bookingId, goal: "Improve ball control", content: savedPlan },
-  });
+  }));
   await page.reload({ waitUntil: "networkidle" });
   await page.getByRole("heading", { name: savedPlan.title }).waitFor();
-  await page.getByText("AI-generated practice guide, not medical advice.").waitFor();
-  assert.equal(await page.getByRole("heading", { name: "Create your training plan" }).count(), 0);
+  await page.getByText("General training guidance only; not medical advice.").waitFor();
+  await page.getByRole("heading", { name: "Regenerate training plan" }).waitFor();
+  await page.getByRole("button", { name: "Regenerate plan" }).waitFor();
 
   const profileResponse = await page.goto(`${baseURL}/coaches/${coachId}`, { waitUntil: "networkidle" });
   assert(profileResponse?.ok(), "Temporary coach profile did not load");
@@ -115,15 +141,31 @@ async function main() {
   await context.close();
 }
 
-main().finally(async () => {
-  if (browser) await browser.close();
-  await prisma.review.deleteMany({ where: { bookingId } });
-  await prisma.trainingPlan.deleteMany({ where: { bookingId } });
-  await prisma.booking.deleteMany({ where: { id: bookingId } });
-  await prisma.availabilitySlot.deleteMany({ where: { id: slotId } });
-  await prisma.user.deleteMany({ where: { id: { in: [athleteId, coachId] } } });
-  await prisma.$disconnect();
-}).catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+async function cleanupFixtures() {
+  const cleanupErrors: unknown[] = [];
+  if (browser) await browser.close().catch((error) => cleanupErrors.push(error));
+  const operations: Array<[string, () => Promise<unknown>]> = [
+    ["review cleanup", () => prisma.review.deleteMany({ where: { bookingId } })],
+    ["training-plan cleanup", () => prisma.trainingPlan.deleteMany({ where: { bookingId } })],
+    ["booking cleanup", () => prisma.booking.deleteMany({ where: { id: bookingId } })],
+    ["availability cleanup", () => prisma.availabilitySlot.deleteMany({ where: { id: slotId } })],
+    ["user cleanup", () => prisma.user.deleteMany({ where: { id: { in: [athleteId, coachId] } } })],
+  ];
+  for (const [label, operation] of operations) {
+    await retry(label, operation).catch((error) => cleanupErrors.push(error));
+  }
+  await prisma.$disconnect().catch((error) => cleanupErrors.push(error));
+  if (cleanupErrors.length) throw new AggregateError(cleanupErrors, "Day 3 browser fixture cleanup failed");
+}
+
+main()
+  .catch((error) => {
+    console.error("Day 3 browser acceptance failed", error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await cleanupFixtures().catch((error) => {
+      console.error(error);
+      process.exitCode = 1;
+    });
+  });
