@@ -21,8 +21,8 @@ export default async function CoachProfilePage({ params }: CoachProfilePageProps
       <nav aria-label="Breadcrumb"><Link className="font-bold text-[var(--accent)]" href="/coaches">← All coaches</Link></nav>
       <section className="mt-10 grid gap-8 lg:grid-cols-[2fr_1fr]">
         <div>
-          <div className="grid gap-7 sm:grid-cols-[220px_1fr] sm:items-start">
-            <Image alt={`${coach.name}, ${coach.sports.join(" and ")} coach`} className="aspect-square w-full rounded-[2rem] object-cover" height={500} priority src={coach.photoPath} width={500} />
+          <div className="grid gap-7 sm:grid-cols-[300px_1fr] sm:items-start">
+            <Image alt={`${coach.name}, ${coach.sports.join(" and ")} coach`} className="aspect-[3/2] w-full rounded-[2rem] object-cover" height={640} priority src={coach.photoPath} width={960} />
             <div>
               <p className="text-sm font-bold uppercase tracking-[0.16em] text-[var(--accent)]">{coach.sports.join(" · ")}</p>
               <h1 className="mt-2 text-4xl font-black sm:text-5xl">{coach.name}</h1>
