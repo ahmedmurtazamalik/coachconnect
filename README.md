@@ -8,6 +8,7 @@ A deliberately lean training-project MVP for discovering and booking local sport
 - Credentials authentication with athlete/coach roles
 - PostgreSQL schema and initial SQL migration
 - Deterministic seed data with 12 coaches and concrete future slots
+- Keyless Leaflet maps backed by OpenStreetMap tiles
 - Docker Compose topology for app + PostgreSQL
 - Vitest unit contracts and Playwright route smoke test
 
@@ -25,6 +26,10 @@ docker compose up --build
 ```
 
 The app will be available at <http://localhost:3000>. The container startup applies migrations and runs the idempotent demo seed.
+
+## Maps
+
+CoachConnect uses Leaflet with OpenStreetMap tiles for profile location selection and public profile maps. No API key, billing account, or payment card is required. Keep the visible OpenStreetMap attribution and follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). For sustained commercial traffic, configure a dedicated OSM-compatible tile provider instead of relying on the community tile service.
 
 ### Native Node path
 
@@ -58,4 +63,4 @@ npm run build
 npm run test:e2e
 ```
 
-The authoritative four-day scope remains in the parent `Planning Artifacts/` directory. Do not add payments, maps, chat, recurring calendars, notifications infrastructure, or separate services.
+The authoritative four-day scope remains in the parent `Planning Artifacts/` directory. Do not add real payment processing, chat, recurring calendars, notifications infrastructure, or separate services.
