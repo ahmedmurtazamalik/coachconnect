@@ -11,11 +11,21 @@ datasource db {
 enum UserRole {
   ATHLETE
   COACH
+  DUAL
 }
 
 enum BookingStatus {
+  REQUESTED
   CONFIRMED
+  DECLINED
+  CANCELLED_BY_ATHLETE
+  CANCELLED_BY_COACH
   COMPLETED
+}
+
+enum TrainingFormat {
+  ONLINE
+  IN_PERSON
 }
 
 model User {
@@ -26,6 +36,7 @@ model User {
   role            UserRole
   createdAt       DateTime           @default(now()) @map("created_at")
   updatedAt       DateTime           @updatedAt @map("updated_at")
+  deletedAt       DateTime?          @map("deleted_at")
   coachProfile    CoachProfile?
   athleteProfile  AthleteProfile?
   profilePhoto    ProfilePhoto?
@@ -42,6 +53,9 @@ model CoachProfile {
   bio             String   @db.Text
   hourlyRateCents Int      @map("hourly_rate_cents")
   locationLabel   String   @map("location_label") @db.VarChar(100)
+  latitude        Float?
+  longitude       Float?
+  trainingFormats TrainingFormat[] @default([IN_PERSON]) @map("training_formats")
   sports          String[]
   specialties     String[]
   levels          String[]
@@ -61,6 +75,8 @@ model AthleteProfile {
   sports          String[]
   experienceLevel String   @map("experience_level") @db.VarChar(40)
   locationLabel   String   @map("location_label") @db.VarChar(100)
+  latitude        Float?
+  longitude       Float?
   goals           String   @db.VarChar(300)
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
@@ -88,11 +104,11 @@ model AvailabilitySlot {
   coachId   String   @map("coach_id")
   startsAt  DateTime @map("starts_at") @db.Timestamptz(3)
   endsAt    DateTime @map("ends_at") @db.Timestamptz(3)
+  retiredAt DateTime? @map("retired_at") @db.Timestamptz(3)
   createdAt DateTime @default(now()) @map("created_at")
   coach     User     @relation("CoachAvailability", fields: [coachId], references: [id], onDelete: Cascade)
-  booking   Booking?
+  bookings  Booking[]
 
-  @@unique([coachId, startsAt])
   @@unique([id, coachId])
   @@index([coachId, startsAt])
   @@map("availability_slots")
@@ -102,8 +118,8 @@ model Booking {
   id           String           @id @default(cuid())
   athleteId    String           @map("athlete_id")
   coachId      String           @map("coach_id")
-  slotId       String           @unique @map("slot_id")
-  status       BookingStatus    @default(CONFIRMED)
+  slotId       String           @map("slot_id")
+  status       BookingStatus    @default(REQUESTED)
   goal         String?          @db.VarChar(500)
   createdAt    DateTime         @default(now()) @map("created_at")
   updatedAt    DateTime         @updatedAt @map("updated_at")
@@ -113,7 +129,7 @@ model Booking {
   review       Review?
   trainingPlan TrainingPlan?
 
-  @@unique([slotId, coachId])
+  @@index([slotId, status])
   @@index([athleteId, createdAt])
   @@index([coachId, createdAt])
   @@map("bookings")
