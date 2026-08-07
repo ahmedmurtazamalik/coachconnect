@@ -1,6 +1,6 @@
 import { availabilitySlotIdSchema, availabilitySlotSchema, type AvailabilitySlotInput, type ParsedAvailabilitySlot } from "./schemas";
 
-type AvailabilityActor = { id: string; role: "ATHLETE" | "COACH" };
+type AvailabilityActor = { id: string; role: "ATHLETE" | "COACH" | "DUAL" };
 
 type CreateAvailabilityRepository = {
   findOverlap: (coachId: string, startsAt: Date, endsAt: Date) => Promise<{ id: string } | null>;
@@ -12,7 +12,7 @@ type DeleteAvailabilityRepository = {
 };
 
 function requireCoach(actor: AvailabilityActor) {
-  if (actor.role !== "COACH") throw new Error("COACH_ROLE_REQUIRED");
+  if (actor.role !== "COACH" && actor.role !== "DUAL") throw new Error("COACH_ROLE_REQUIRED");
 }
 
 export async function createAvailability(

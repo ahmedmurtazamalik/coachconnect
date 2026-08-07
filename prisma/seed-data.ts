@@ -5,6 +5,9 @@ export type DemoCoach = {
   bio: string;
   hourlyRateCents: number;
   locationLabel: string;
+  latitude: number;
+  longitude: number;
+  trainingFormats: ("ONLINE" | "IN_PERSON")[];
   sports: string[];
   specialties: string[];
   levels: string[];
@@ -39,6 +42,9 @@ export const DEMO_COACHES: DemoCoach[] = [
   bio: `${headline}. Sessions stay focused, practical, and matched to the athlete's current level.`,
   hourlyRateCents: 4500 + index * 500,
   locationLabel: ["Northside", "Riverside", "Downtown", "West End"][index % 4],
+  latitude: 30.20 + index * 0.05,
+  longitude: 71.45 + index * 0.05,
+  trainingFormats: index % 2 === 0 ? ["ONLINE", "IN_PERSON"] : ["IN_PERSON"],
   sports: sports as string[],
   specialties: specialties as string[],
   levels: levels as string[],
