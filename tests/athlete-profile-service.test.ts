@@ -7,6 +7,8 @@ const validProfile = {
   sports: ["Running"] as const,
   experienceLevel: "Beginner" as const,
   locationLabel: "Central Austin",
+  latitude: 30.2672,
+  longitude: -97.7431,
   goals: "Build endurance and improve pacing without overtraining.",
 };
 

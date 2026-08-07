@@ -1,8 +1,10 @@
 "use server";
 
+import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/src/features/auth/guards";
+import { assertProfileMutationEligibility } from "@/src/features/auth/transaction-guards";
 import { prisma } from "@/src/lib/prisma";
 import { validateProfilePhoto, type ValidatedProfilePhoto } from "@/src/features/profile-photos/service";
 import { completeAthleteProfile } from "./service";
@@ -32,6 +34,8 @@ export async function completeAthleteProfileAction(
     sports: formData.getAll("sports"),
     experienceLevel: formData.get("experienceLevel"),
     locationLabel: formData.get("locationLabel"),
+    latitude: formData.get("latitude") === null ? Number.NaN : Number(formData.get("latitude")),
+    longitude: formData.get("longitude") === null ? Number.NaN : Number(formData.get("longitude")),
     goals: formData.get("goals"),
   };
 
@@ -39,6 +43,7 @@ export async function completeAthleteProfileAction(
     const photo = await optionalProfilePhoto(formData);
     await completeAthleteProfile(input, user, {
       upsert: (userId, profile) => prisma.$transaction(async (tx) => {
+        await assertProfileMutationEligibility(tx, userId, "ATHLETE");
         await tx.athleteProfile.upsert({ where: { userId }, update: profile, create: { userId, ...profile } });
         if (photo) {
           await tx.profilePhoto.upsert({
@@ -47,7 +52,7 @@ export async function completeAthleteProfileAction(
             create: { userId, data: photo.bytes, mimeType: photo.mimeType, byteSize: photo.bytes.byteLength, contentHash: photo.contentHash },
           });
         }
-      }),
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }),
     });
   } catch (error) {
     return { error: profilePhotoError(error) };

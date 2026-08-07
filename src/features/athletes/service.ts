@@ -2,7 +2,7 @@ import { athleteProfileSchema, type AthleteProfileInput } from "./schemas";
 
 type AthleteProfileActor = {
   id: string;
-  role: "ATHLETE" | "COACH";
+  role: "ATHLETE" | "COACH" | "DUAL";
 };
 
 type AthleteProfileRepository = {
@@ -14,7 +14,7 @@ export async function completeAthleteProfile(
   actor: AthleteProfileActor,
   repository: AthleteProfileRepository,
 ): Promise<void> {
-  if (actor.role !== "ATHLETE") throw new Error("ATHLETE_ROLE_REQUIRED");
+  if (!["ATHLETE", "DUAL"].includes(actor.role)) throw new Error("ATHLETE_ROLE_REQUIRED");
 
   const profile = athleteProfileSchema.parse(input);
   await repository.upsert(actor.id, profile);

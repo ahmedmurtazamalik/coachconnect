@@ -7,11 +7,15 @@ type CoachSearchRecord = {
   sports: readonly string[];
   specialties: readonly string[];
   coachingStyle: string;
+  locationLabel?: string;
+  hourlyRateCents?: number;
+  trainingFormats?: readonly ("ONLINE" | "IN_PERSON")[];
 };
 
 type ProfileSlot = {
   startsAt: Date;
-  booking: { id: string } | null;
+  retiredAt?: Date | null;
+  bookings: readonly { status: "REQUESTED" | "CONFIRMED" | "DECLINED" | "CANCELLED_BY_ATHLETE" | "CANCELLED_BY_COACH" | "COMPLETED" }[];
 };
 
 export function summarizeRatings(ratings: readonly number[]) {
@@ -23,7 +27,7 @@ export function summarizeRatings(ratings: readonly number[]) {
 
 export function listBookableSlots<T extends ProfileSlot>(slots: readonly T[], now = new Date()): T[] {
   return slots
-    .filter((slot) => slot.startsAt > now && slot.booking === null)
+    .filter((slot) => !slot.retiredAt && slot.startsAt > now && !slot.bookings.some((booking) => booking.status === "REQUESTED" || booking.status === "CONFIRMED"))
     .sort((left, right) => left.startsAt.getTime() - right.startsAt.getTime());
 }
 
@@ -33,13 +37,18 @@ export function filterCoachSummaries<T extends CoachSearchRecord>(
 ): T[] {
   const keyword = filters.keyword?.toLocaleLowerCase();
 
-  return coaches.filter((coach) => {
+  const filtered = coaches.filter((coach) => {
     if (filters.sport && !coach.sports.includes(filters.sport)) return false;
+    if (filters.city && !coach.locationLabel?.toLocaleLowerCase().includes(filters.city.toLocaleLowerCase())) return false;
+    if (filters.format && !coach.trainingFormats?.includes(filters.format)) return false;
+    if (filters.minPrice !== undefined && (coach.hourlyRateCents ?? 0) < filters.minPrice * 100) return false;
+    if (filters.maxPrice !== undefined && (coach.hourlyRateCents ?? Infinity) > filters.maxPrice * 100) return false;
     if (!keyword) return true;
 
     return [coach.name, coach.headline, coach.coachingStyle, ...coach.specialties]
       .some((value) => value.toLocaleLowerCase().includes(keyword));
   });
+  return filters.priceSort ? filtered.sort((a, b) => filters.priceSort === "asc" ? (a.hourlyRateCents ?? 0) - (b.hourlyRateCents ?? 0) : (b.hourlyRateCents ?? 0) - (a.hourlyRateCents ?? 0)) : filtered;
 }
 
 export function filterCoachSummariesByIntent<T extends CoachSearchRecord & { levels: readonly string[] }>(
@@ -62,7 +71,7 @@ export function filterCoachSummariesByIntent<T extends CoachSearchRecord & { lev
 
 type ProfileActor = {
   id: string;
-  role: "ATHLETE" | "COACH";
+  role: "ATHLETE" | "COACH" | "DUAL";
 };
 
 type CoachProfileRepository = {
@@ -74,7 +83,7 @@ export async function completeCoachProfile(
   actor: ProfileActor,
   repository: CoachProfileRepository,
 ): Promise<void> {
-  if (actor.role !== "COACH") throw new Error("COACH_ROLE_REQUIRED");
+  if (!["COACH", "DUAL"].includes(actor.role)) throw new Error("COACH_ROLE_REQUIRED");
 
   const profile = coachProfileSchema.parse(input);
   await repository.upsert(actor.id, profile);

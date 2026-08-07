@@ -11,6 +11,9 @@ const validProfile = {
   coachingStyle: "Patient and technical",
   hourlyRateCents: 5500,
   locationLabel: "Northside",
+  latitude: 31.5204,
+  longitude: 74.3587,
+  trainingFormats: ["ONLINE", "IN_PERSON"] as const,
   photoPath: "/coaches/coach-01.jpg",
 };
 
