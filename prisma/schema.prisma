@@ -27,6 +27,8 @@ model User {
   createdAt       DateTime           @default(now()) @map("created_at")
   updatedAt       DateTime           @updatedAt @map("updated_at")
   coachProfile    CoachProfile?
+  athleteProfile  AthleteProfile?
+  profilePhoto    ProfilePhoto?
   availability    AvailabilitySlot[] @relation("CoachAvailability")
   athleteBookings Booking[]          @relation("AthleteBookings")
   coachBookings   Booking[]          @relation("CoachBookings")
@@ -51,6 +53,34 @@ model CoachProfile {
 
   @@index([locationLabel])
   @@map("coach_profiles")
+}
+
+model AthleteProfile {
+  userId          String   @id @map("user_id")
+  bio             String   @db.Text
+  sports          String[]
+  experienceLevel String   @map("experience_level") @db.VarChar(40)
+  locationLabel   String   @map("location_label") @db.VarChar(100)
+  goals           String   @db.VarChar(300)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([locationLabel])
+  @@map("athlete_profiles")
+}
+
+model ProfilePhoto {
+  userId      String   @id @map("user_id")
+  data        Bytes
+  mimeType    String   @map("mime_type") @db.VarChar(20)
+  byteSize    Int      @map("byte_size")
+  contentHash String   @map("content_hash") @db.Char(64)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profile_photos")
 }
 
 model AvailabilitySlot {

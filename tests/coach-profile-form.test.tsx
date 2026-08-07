@@ -21,6 +21,7 @@ describe("CoachProfileForm", () => {
     expect(screen.getByRole("group", { name: "Levels" })).toBeTruthy();
     expect(screen.getByLabelText("Specialties")).toBeTruthy();
     expect(screen.getByLabelText("Hourly rate in dollars")).toBeTruthy();
+    expect((screen.getByLabelText(/Profile photo/) as HTMLInputElement).type).toBe("file");
     expect(screen.getByRole("button", { name: "Save profile" })).toBeTruthy();
   });
 

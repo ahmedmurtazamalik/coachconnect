@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import type { CoachSearchIntent } from "@/src/features/ai/schemas";
 import { prisma } from "@/src/lib/prisma";
+import { profilePhotoPath } from "@/src/features/profile-photos/paths";
 import { coachProfileSchema, type CoachProfileInput, type CoachSearchFilters } from "./schemas";
 import { filterCoachSummaries, listBookableSlots, summarizeRatings } from "./service";
 
@@ -52,7 +53,7 @@ export function coachWhereFromIntent(intent: CoachSearchIntent): Prisma.CoachPro
 async function loadCoachSummaries(where: Prisma.CoachProfileWhereInput = {}): Promise<CoachSummary[]> {
   const profiles = await prisma.coachProfile.findMany({
     where,
-    include: { user: { select: { name: true } } },
+    include: { user: { select: { name: true, profilePhoto: { select: { contentHash: true } } } } },
     orderBy: { user: { name: "asc" } },
   });
 
@@ -73,7 +74,7 @@ async function loadCoachSummaries(where: Prisma.CoachProfileWhereInput = {}): Pr
       specialties: profile.specialties,
       levels: profile.levels,
       coachingStyle: profile.coachingStyle,
-      photoPath: profile.photoPath,
+      photoPath: profile.user.profilePhoto ? profilePhotoPath(profile.userId, profile.user.profilePhoto.contentHash) : profile.photoPath,
       rating: ratings.length ? ratings.reduce((sum, review) => sum + review.rating, 0) / ratings.length : null,
       reviewCount: ratings.length,
     };
@@ -94,7 +95,7 @@ export type PublicCoachProfile = CoachSummary & {
   bio: string;
   levels: string[];
   slots: Array<{ id: string; startsAt: Date; endsAt: Date }>;
-  reviews: Array<{ id: string; rating: number; comment: string | null; athleteName: string; createdAt: Date }>;
+  reviews: Array<{ id: string; rating: number; comment: string | null; athleteId: string; athleteName: string; athletePhotoPath: string | null; createdAt: Date }>;
 };
 
 export async function getPublicCoachProfile(coachId: string): Promise<PublicCoachProfile | null> {
@@ -104,6 +105,7 @@ export async function getPublicCoachProfile(coachId: string): Promise<PublicCoac
       user: {
         select: {
           name: true,
+          profilePhoto: { select: { contentHash: true } },
           availability: {
             include: { booking: { select: { id: true } } },
             orderBy: { startsAt: "asc" },
@@ -111,7 +113,7 @@ export async function getPublicCoachProfile(coachId: string): Promise<PublicCoac
           coachBookings: {
             where: { review: { isNot: null } },
             include: {
-              athlete: { select: { name: true } },
+              athlete: { select: { id: true, name: true, profilePhoto: { select: { contentHash: true } } } },
               review: true,
             },
             orderBy: { createdAt: "desc" },
@@ -126,7 +128,9 @@ export async function getPublicCoachProfile(coachId: string): Promise<PublicCoac
     id: booking.review.id,
     rating: booking.review.rating,
     comment: booking.review.comment,
+    athleteId: booking.athlete.id,
     athleteName: booking.athlete.name,
+    athletePhotoPath: booking.athlete.profilePhoto ? profilePhotoPath(booking.athlete.id, booking.athlete.profilePhoto.contentHash) : null,
     createdAt: booking.review.createdAt,
   }] : []);
   const ratingSummary = summarizeRatings(reviews.map((review) => review.rating));
@@ -143,7 +147,7 @@ export async function getPublicCoachProfile(coachId: string): Promise<PublicCoac
     specialties: profile.specialties,
     levels: profile.levels,
     coachingStyle: profile.coachingStyle,
-    photoPath: profile.photoPath,
+    photoPath: profile.user.profilePhoto ? profilePhotoPath(profile.userId, profile.user.profilePhoto.contentHash) : profile.photoPath,
     ...ratingSummary,
     slots,
     reviews,

@@ -5,6 +5,13 @@ const nextConfig: NextConfig = {
   // fails in that adapter when standalone output is enabled.
   output: process.env.VERCEL ? undefined : "standalone",
   allowedDevOrigins: ["127.0.0.1"],
+  images: {
+    localPatterns: [
+      { pathname: "/coachconnect-mark.svg", search: "" },
+      { pathname: "/coaches/**", search: "" },
+      { pathname: "/api/profile-photos/**", search: "" },
+    ],
+  },
 };
 
 export default nextConfig;
