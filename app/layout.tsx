@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "CoachConnect · Sports Coaching Marketplace",
-  description: "Find a local coach who fits the way you train. Real open sessions and AI intent search.",
+  description: "Find a coach who fits the way you train. Compare coaching styles, real open sessions, and AI intent search.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

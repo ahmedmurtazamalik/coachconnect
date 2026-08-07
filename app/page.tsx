@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { getServerSession } from "next-auth";
-import { getAuthOptions } from "@/src/features/auth/config";
 import { SiteHeader } from "@/src/components/site-header";
 import { CoachCard } from "@/src/features/coaches/components";
 import { listCoachSummaries } from "@/src/features/coaches/queries";
@@ -8,16 +6,12 @@ import { listCoachSummaries } from "@/src/features/coaches/queries";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [featuredCoaches, session] = await Promise.all([
-    listCoachSummaries({}),
-    getServerSession(getAuthOptions()),
-  ]);
+  const featuredCoaches = await listCoachSummaries({});
   const displayCoaches = featuredCoaches.slice(0, 3);
-  const headerUser = session?.user ? { name: session.user.name, role: session.user.role } : undefined;
 
   return (
     <div className="min-h-screen bg-[#0d1114] text-white">
-      <SiteHeader user={headerUser} />
+      <SiteHeader />
       <main>
         {/* HERO SECTION */}
         <section className="relative overflow-hidden border-b border-[#28323c] px-5 py-20 sm:px-8 lg:py-28">
@@ -25,7 +19,7 @@ export default async function HomePage() {
           <div className="mx-auto max-w-7xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#e3fe00]/30 bg-[#e3fe00]/10 px-4 py-1.5 text-xs font-black uppercase tracking-[0.2em] text-[#e3fe00]">
               <span className="h-2 w-2 rounded-full bg-[#e3fe00] animate-pulse"></span>
-              CoachConnect · Local Sports Coaching
+              CoachConnect · Sports Coaching Marketplace
             </div>
 
             <h1 className="mt-8 max-w-5xl text-5xl font-black uppercase leading-[0.95] tracking-tight font-heading sm:text-7xl lg:text-8xl">
@@ -33,7 +27,7 @@ export default async function HomePage() {
             </h1>
 
             <p className="mt-6 max-w-2xl text-lg font-normal leading-relaxed text-[#9da9b4] sm:text-xl">
-              Browse focused local coaches in Basketball, Strength, and Running. Compare their approach, transparent hourly rates, and reserve a real open session without phone tag.
+              Browse focused coaches in Basketball, Strength, and Running. Compare their approach, transparent hourly rates, and listed locations, then reserve a real open session without phone tag.
             </p>
 
             {/* CTAs */}
@@ -117,7 +111,7 @@ export default async function HomePage() {
           <div className="mx-auto max-w-7xl">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-[#e3fe00]">Available Locally</p>
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-[#e3fe00]">Available to Book</p>
                 <h2 className="mt-2 text-4xl font-black uppercase tracking-tight font-heading sm:text-5xl">Meet a few coaches</h2>
               </div>
               <Link className="inline-flex min-h-[44px] items-center font-extrabold uppercase text-xs tracking-wider text-[#e3fe00] hover:underline" href="/coaches">
@@ -146,7 +140,7 @@ export default async function HomePage() {
               Ready to elevate your training?
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-base text-[#9da9b4]">
-              Join CoachConnect today as an athlete looking for local guidance or as a coach publishing real session availability.
+              Join CoachConnect today as an athlete looking for focused guidance or as a coach publishing real session availability.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <Link

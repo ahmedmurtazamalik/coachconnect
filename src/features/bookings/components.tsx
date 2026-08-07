@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { PendingSubmitButton } from "@/src/components/pending-submit-button";
 import { ReviewForm } from "@/src/features/reviews/components";
 import { TrainingPlanForm, TrainingPlanView } from "@/src/features/training-plans/components";
 import { cancelBookingAction, completeBookingAction, reserveBookingAction, type BookingState } from "./actions";
@@ -62,9 +63,11 @@ export function BookingCard({ booking, role }: { booking: DashboardBooking; role
       {booking.goal && <p className="mt-2 text-sm text-[#9da9b4]">Goal: {booking.goal}</p>}
       {booking.status === "CONFIRMED" && (
         <form action={action} className="mt-4">
-          <button className="min-h-[44px] rounded-full border border-[#28323c] bg-[#0d1114] px-5 text-xs font-extrabold uppercase tracking-wider text-white transition-all hover:border-[#e3fe00]/50 hover:bg-[#1e262f] active:scale-95 cursor-pointer" type="submit">
-            {role === "ATHLETE" ? "Cancel booking" : "Mark completed"}
-          </button>
+          <PendingSubmitButton
+            className="min-h-[44px] rounded-full border border-[#28323c] bg-[#0d1114] px-5 text-xs font-extrabold uppercase tracking-wider text-white transition-all hover:border-[#e3fe00]/50 hover:bg-[#1e262f] active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+            idleLabel={role === "ATHLETE" ? "Cancel booking" : "Mark completed"}
+            pendingLabel={role === "ATHLETE" ? "Cancelling…" : "Completing…"}
+          />
         </form>
       )}
       {role === "ATHLETE" && booking.status === "COMPLETED" && (

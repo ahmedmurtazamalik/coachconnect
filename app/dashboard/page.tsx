@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CoachProfileForm } from "@/src/components/coach-profile-form";
+import { PendingSubmitButton } from "@/src/components/pending-submit-button";
 import { SiteHeader } from "@/src/components/site-header";
 import { AvailabilityForm } from "@/src/features/availability/components";
 import { deleteAvailabilityAction } from "@/src/features/availability/actions";
@@ -76,9 +77,11 @@ export default async function DashboardPage({ searchParams = Promise.resolve({})
                         <span className="font-black text-xs uppercase tracking-wider text-[#e3fe00]">Booked</span>
                       ) : (
                         <form action={deleteAvailabilityAction.bind(null, slot.id)}>
-                          <button className="min-h-[36px] rounded-lg border border-[#28323c] bg-[#161c22] px-3 text-xs font-bold text-white transition-all hover:border-red-500/50 hover:text-red-400 active:scale-95 cursor-pointer" type="submit">
-                            Remove
-                          </button>
+                          <PendingSubmitButton
+                            className="min-h-[44px] rounded-lg border border-[#28323c] bg-[#161c22] px-3 text-xs font-bold text-white transition-all hover:border-red-500/50 hover:text-red-400 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                            idleLabel="Remove"
+                            pendingLabel="Removing…"
+                          />
                         </form>
                       )}
                     </li>

@@ -23,7 +23,7 @@ export function ReviewForm({ bookingId }: { bookingId: string }) {
           </select>
         </label>
         <label className="grid gap-2 text-xs font-black uppercase tracking-wider text-white">
-          Comment <span className="font-normal text-[#9da9b4] text-lowercase">(optional)</span>
+          Comment <span className="font-normal text-[#9da9b4] lowercase">(optional)</span>
           <textarea className="min-h-24 rounded-xl border border-[#28323c] bg-[#0d1114] p-3 font-normal text-white placeholder-[#9da9b4] focus:border-[#e3fe00] focus:ring-2 focus:ring-[#e3fe00] transition-colors" maxLength={1000} name="comment" placeholder="What stood out about this session?" />
         </label>
         {state.error && <p aria-live="polite" className="rounded-xl border border-red-500/30 bg-red-950/40 p-3 font-semibold text-red-300 text-sm">{state.error}</p>}

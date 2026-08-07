@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { getServerSession } from "next-auth";
-import { getAuthOptions } from "@/src/features/auth/config";
 import { SiteHeader } from "@/src/components/site-header";
 import { AiCoachSearchForm, AiFilterChips } from "@/src/features/ai/components";
 import { parseCoachSearchIntentParams } from "@/src/features/ai/search";
@@ -21,7 +19,7 @@ function multiple(value: string | string[] | undefined) {
 }
 
 export default async function CoachesPage({ searchParams }: CoachesPageProps) {
-  const [params, session] = await Promise.all([searchParams, getServerSession(getAuthOptions())]);
+  const params = await searchParams;
   const parsed = coachSearchSchema.safeParse({ sport: scalar(params.sport) || undefined, keyword: scalar(params.keyword) || undefined });
   const filters = parsed.success ? parsed.data : {};
   const aiMode = scalar(params.mode) === "ai";
@@ -35,11 +33,9 @@ export default async function CoachesPage({ searchParams }: CoachesPageProps) {
     ? (aiIntent ? await listCoachSummariesByIntent(aiIntent) : [])
     : await listCoachSummaries(filters);
 
-  const headerUser = session?.user ? { name: session.user.name, role: session.user.role } : undefined;
-
   return (
     <div className="min-h-screen bg-[#0d1114] text-white">
-      <SiteHeader user={headerUser} />
+      <SiteHeader />
       <main className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
         <nav aria-label="Breadcrumb" className="mb-6">
           <Link className="min-h-[44px] inline-flex items-center text-xs font-black uppercase tracking-wider text-[#e3fe00] hover:underline" href="/">
@@ -47,7 +43,7 @@ export default async function CoachesPage({ searchParams }: CoachesPageProps) {
           </Link>
         </nav>
         <header className="mb-10 max-w-3xl">
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-[#e3fe00] font-heading">Local Coaching · Real Availability</p>
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-[#e3fe00] font-heading">Sports Coaching · Real Availability</p>
           <h1 className="mt-3 text-4xl font-black uppercase leading-tight tracking-tight font-heading sm:text-6xl">
             Find the coach who fits your next goal.
           </h1>

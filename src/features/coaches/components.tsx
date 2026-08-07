@@ -38,9 +38,9 @@ export function CoachCard({ coach }: { coach: CoachSummary }) {
             <RatingStars rating={coach.rating} reviewCount={coach.reviewCount} />
           </div>
           <p className="mt-3 min-h-[48px] text-sm leading-relaxed text-[#9da9b4] line-clamp-2">{coach.headline}</p>
-          <div className="mt-4 flex items-center justify-between text-xs font-semibold text-[#9da9b4] border-t border-[#28323c] pt-4">
-            <span>📍 {coach.locationLabel}</span>
-            <span>From <strong className="text-white text-sm font-black">${(coach.hourlyRateCents / 100).toFixed(0)}</strong> /session</span>
+          <div className="mt-4 flex min-w-0 items-start justify-between gap-3 border-t border-[#28323c] pt-4 text-xs font-semibold text-[#9da9b4]">
+            <span className="min-w-0 flex-1 break-words">📍 {coach.locationLabel}</span>
+            <span className="shrink-0 text-right">From <strong className="text-white text-sm font-black">${(coach.hourlyRateCents / 100).toFixed(0)}</strong> /session</span>
           </div>
         </div>
       </div>
