@@ -10,7 +10,7 @@ const footerLinks = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-white/10 bg-[var(--ink)] text-white">
+    <footer className="site-footer border-t border-white/10">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.4fr_1fr] md:py-16">
         <div>
           <Link className="inline-flex items-center gap-3 text-2xl font-extrabold tracking-[-0.04em]" href="/">

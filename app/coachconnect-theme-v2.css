@@ -18,7 +18,10 @@
 }
 
 * { box-sizing: border-box; }
-html { background: var(--background); scroll-behavior: smooth; }
+html { background: var(--background); }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
 body {
   margin: 0;
   overflow-x: hidden;
@@ -233,7 +236,10 @@ button:disabled {
   font-size: 0.72rem;
 }
 
-.marquee-shell { overflow: hidden; }
+.marquee-shell {
+  overflow: hidden;
+  background: var(--mint);
+}
 .marquee-track {
   display: flex;
   width: max-content;
@@ -241,6 +247,7 @@ button:disabled {
   animation: marquee 28s linear infinite;
 }
 
+.section-anchor { scroll-margin-top: 6.5rem; }
 .section-pad { padding: 6rem 1.25rem; }
 .section-title {
   max-width: 58rem;
@@ -290,6 +297,10 @@ button:disabled {
 }
 
 .bento-card { min-height: 14rem; padding: 2rem; }
+.profile-fit-card {
+  background: var(--ink);
+  color: white;
+}
 .bento-rings {
   position: absolute;
   right: -8rem;
@@ -313,6 +324,10 @@ button:disabled {
   font-weight: 800;
 }
 
+.site-footer {
+  background: var(--ink);
+  color: white;
+}
 .cta-panel { box-shadow: 0 30px 70px rgb(8 76 57 / 20%); }
 .cta-orb {
   position: absolute;

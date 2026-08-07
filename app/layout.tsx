@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/manrope";
-import "./globals.css";
+import "./coachconnect-theme-v2.css";
 
 export const metadata: Metadata = {
   title: "CoachConnect",

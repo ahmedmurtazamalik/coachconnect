@@ -67,14 +67,14 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <div className="marquee-shell border-y border-[var(--line)] bg-white py-4" aria-label="CoachConnect specialties">
+        <div className="marquee-shell border-y border-[var(--line)] py-4" aria-label="CoachConnect specialties">
           <div className="marquee-track">
             {sports.map((sport) => <span className="flex items-center gap-5 whitespace-nowrap text-sm font-extrabold uppercase tracking-[0.14em] text-[var(--muted)]" key={sport}><span aria-hidden="true" className="text-[var(--gold)]">✦</span>{sport}</span>)}
             <span aria-hidden="true" className="contents">{sports.map((sport) => <span className="flex items-center gap-5 whitespace-nowrap text-sm font-extrabold uppercase tracking-[0.14em] text-[var(--muted)]" key={`duplicate-${sport}`}><span className="text-[var(--gold)]">✦</span>{sport}</span>)}</span>
           </div>
         </div>
 
-        <section className="section-pad" id="how-it-works">
+        <section className="section-anchor section-pad" id="how-it-works">
           <div className="mx-auto max-w-7xl">
             <div className="max-w-3xl">
               <p className="eyebrow">A simpler route to better coaching</p>
@@ -87,7 +87,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="section-pad bg-[var(--surface-soft)]" id="featured-coaches">
+        <section className="section-anchor section-pad bg-[var(--surface-soft)]" id="featured-coaches">
           <div className="mx-auto max-w-7xl">
             <div className="flex flex-wrap items-end justify-between gap-6">
               <div><p className="eyebrow">Real profiles, real approaches</p><h2 className="section-title mt-5">Coaching built around your goal</h2></div>
@@ -97,10 +97,10 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="section-pad" id="why-coachconnect">
+        <section className="section-anchor section-pad" id="why-coachconnect">
           <div className="mx-auto max-w-7xl">
             <div className="grid gap-6 lg:grid-cols-[0.92fr_1.08fr]">
-              <article className="bento-card min-h-[30rem] bg-[var(--ink)] text-white">
+              <article className="bento-card profile-fit-card min-h-[30rem]">
                 <div className="relative z-10"><p className="eyebrow eyebrow-light">Choose by fit</p><h2 className="mt-5 max-w-lg text-4xl font-extrabold leading-[1.02] tracking-[-0.055em] sm:text-5xl">A profile should tell you more than a sport.</h2><p className="mt-6 max-w-lg text-lg leading-8 text-white/65">Compare specialties, athlete levels, coaching style, location, rates, availability, and reviews before you book.</p></div>
                 <div aria-hidden="true" className="bento-rings" />
               </article>
