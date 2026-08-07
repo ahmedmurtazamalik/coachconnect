@@ -23,8 +23,8 @@ function createAuthOptions(secret: string | undefined): NextAuthOptions {
 
           return authenticateCredentials(
             { email, password: credentials?.password ?? "" },
-            async (normalizedEmail) => prisma.user.findUnique({
-              where: { email: normalizedEmail },
+            async (normalizedEmail) => prisma.user.findFirst({
+              where: { email: normalizedEmail, deletedAt: null },
               select: { id: true, email: true, name: true, role: true, passwordHash: true },
             }),
           );
@@ -42,7 +42,7 @@ function createAuthOptions(secret: string | undefined): NextAuthOptions {
       session({ session, token }) {
         if (session.user) {
           session.user.id = token.id as string;
-          session.user.role = token.role as "ATHLETE" | "COACH";
+          session.user.role = token.role as "ATHLETE" | "COACH" | "DUAL";
         }
         return session;
       },

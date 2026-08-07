@@ -1,7 +1,7 @@
 import { compare, hash } from "bcryptjs";
 import { credentialsSchema, registrationSchema, type CredentialsInput, type RegistrationInput } from "./schemas";
 
-export type AuthRole = "ATHLETE" | "COACH";
+export type AuthRole = "ATHLETE" | "COACH" | "DUAL";
 
 export type StoredAuthUser = {
   id: string;
@@ -35,7 +35,7 @@ export async function authenticateCredentials(
   return toSafeUser(user);
 }
 
-type NewStoredUser = Omit<StoredAuthUser, "id">;
+type NewStoredUser = Omit<StoredAuthUser, "id" | "role"> & { role: "ATHLETE" | "COACH" };
 
 export type RegistrationRepository = {
   findByEmail: (email: string) => Promise<{ id: string } | null>;
