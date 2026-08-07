@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { SiteFooter } from "@/src/components/site-footer";
+import { SiteHeader } from "@/src/components/site-header";
+import { getSiteHeaderUser } from "@/src/features/auth/header";
 import { AiCoachSearchForm, AiFilterChips } from "@/src/features/ai/components";
 import { parseCoachSearchIntentParams } from "@/src/features/ai/search";
 import { CoachCard, CoachFilters } from "@/src/features/coaches/components";
@@ -28,11 +31,14 @@ export default async function CoachesPage({ searchParams }: CoachesPageProps) {
     style: scalar(params.style),
     keywords: multiple(params.keywords),
   }) : null;
-  const coaches = aiMode
-    ? (aiIntent ? await listCoachSummariesByIntent(aiIntent) : [])
-    : await listCoachSummaries(filters);
+  const [coaches, headerUser] = await Promise.all([
+    aiMode ? (aiIntent ? listCoachSummariesByIntent(aiIntent) : Promise.resolve([])) : listCoachSummaries(filters),
+    getSiteHeaderUser(),
+  ]);
 
   return (
+    <>
+    <SiteHeader user={headerUser} />
     <main className="mx-auto min-h-screen max-w-7xl px-5 py-10 sm:px-8">
       <nav aria-label="Breadcrumb"><Link className="font-bold text-[var(--accent)]" href="/">← CoachConnect</Link></nav>
       <header className="mb-10 mt-12 max-w-3xl">
@@ -58,5 +64,7 @@ export default async function CoachesPage({ searchParams }: CoachesPageProps) {
         </section>
       )}
     </main>
+    <SiteFooter />
+    </>
   );
 }
