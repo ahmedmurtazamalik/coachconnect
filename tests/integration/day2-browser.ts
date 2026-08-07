@@ -38,15 +38,20 @@ async function signIn(email: string): Promise<{ context: BrowserContext; page: P
 async function bookSlot(page: Page, coachId: string, slotId: string, goal: string): Promise<void> {
   const response = await page.goto(`${baseURL}/coaches/${coachId}`, { waitUntil: "networkidle" });
   assert(response?.ok(), `Coach profile navigation failed: ${response?.status() ?? "no response"}`);
+  await page.getByLabel("Name on card").fill("Test Athlete");
+  await page.getByLabel("Card number").fill("4242 4242 4242 4242");
+  await page.getByLabel("Expiry").fill("12/30");
+  await page.getByLabel("CVC").fill("123");
+  await page.getByRole("button", { name: "Save billing details" }).click();
   await page.locator(`input[name="slotId"][value="${slotId}"]`).check();
   await page.locator('textarea[name="goal"]').fill(goal);
   const bookingError = page.locator("[aria-live=\"polite\"]");
-  const navigation = page.waitForURL("**/dashboard?booked=1", { timeout: 30_000 }).then(() => ({ type: "booked" as const }));
+  const navigation = page.waitForURL("**/dashboard?requested=1", { timeout: 30_000 }).then(() => ({ type: "booked" as const }));
   const inlineError = bookingError.waitFor({ state: "visible", timeout: 30_000 }).then(async () => ({
     type: "error" as const,
     message: (await bookingError.textContent())?.trim() ?? "unknown booking error",
   }));
-  await page.getByRole("button", { name: "Confirm booking" }).click();
+  await page.getByRole("button", { name: "Request booking" }).click();
   const outcome = await Promise.race([navigation, inlineError]);
   if (outcome.type === "error") throw new Error(`Booking failed before redirect: ${outcome.message}`);
   await page.getByText(`Goal: ${goal}`).waitFor();
@@ -62,6 +67,17 @@ async function main(): Promise<void> {
         name: "Browser Test Athlete",
         passwordHash: DEMO_PASSWORD_HASH,
         role: "ATHLETE",
+        athleteProfile: {
+          create: {
+            bio: "A temporary athlete profile used for isolated browser acceptance.",
+            sports: ["Basketball"],
+            experienceLevel: "Intermediate",
+            locationLabel: "Test court",
+            latitude: 30.2672,
+            longitude: -97.7431,
+            goals: "Validate the complete request lifecycle.",
+          },
+        },
       },
       select: { id: true },
     }),
@@ -116,7 +132,7 @@ async function main(): Promise<void> {
     athleteSession.page.waitForURL("**/dashboard?notice=*"),
     cancellationCard.getByRole("button", { name: "Cancel booking" }).click(),
   ]);
-  assert.equal(await athleteSession.page.locator("article").filter({ hasText: cancellationGoal }).count(), 0, "Cancelled booking must leave the athlete dashboard");
+  await cancellationCard.getByText("CANCELLED_BY_ATHLETE", { exact: true }).waitFor();
 
   await bookSlot(athleteSession.page, coach.id, completeSlot.id, completionGoal);
   await athleteSession.context.close();
@@ -126,7 +142,18 @@ async function main(): Promise<void> {
   await completionCard.waitFor();
   await Promise.all([
     coachSession.page.waitForURL("**/dashboard?notice=*"),
-    completionCard.getByRole("button", { name: "Mark completed" }).click(),
+    completionCard.getByRole("button", { name: "Accept" }).click(),
+  ]);
+  const completedAt = new Date();
+  await prisma.availabilitySlot.update({
+    where: { id: completeSlot.id },
+    data: { startsAt: addMinutes(completedAt, -120), endsAt: addMinutes(completedAt, -60) },
+  });
+  await coachSession.page.reload({ waitUntil: "networkidle" });
+  const completableCard = coachSession.page.locator("article").filter({ hasText: completionGoal });
+  await Promise.all([
+    coachSession.page.waitForURL("**/dashboard?notice=*"),
+    completableCard.getByRole("button", { name: "Mark completed" }).click(),
   ]);
   const completedCard = coachSession.page.locator("article").filter({ hasText: completionGoal });
   await completedCard.getByText("COMPLETED", { exact: true }).waitFor();
@@ -140,8 +167,8 @@ async function main(): Promise<void> {
   await coachSession.context.close();
 
   const [cancelledBooking, completedBooking] = await Promise.all([
-    prisma.booking.findUnique({ where: { slotId: cancelSlot.id } }),
-    prisma.booking.findUnique({ where: { slotId: completeSlot.id }, select: { status: true } }),
+    prisma.booking.findFirst({ where: { slotId: cancelSlot.id, status: { in: ["REQUESTED", "CONFIRMED"] } } }),
+    prisma.booking.findFirst({ where: { slotId: completeSlot.id }, select: { status: true }, orderBy: { createdAt: "desc" } }),
   ]);
   assert.equal(cancelledBooking, null, "Cancellation must atomically reopen its slot");
   assert.equal(completedBooking?.status, "COMPLETED", "Coach completion must persist");

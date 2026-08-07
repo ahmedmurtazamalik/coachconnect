@@ -8,8 +8,8 @@ const openSlot = {
   id: "slot-1",
   coachId: "coach-1",
   startsAt: new Date("2026-08-06T12:00:00.000Z"),
-  booking: null,
-  coach: { role: "COACH" as const },
+  bookings: [],
+  coach: { role: "COACH" as const, deletedAt: null, coachProfile: { userId: "coach-1", latitude: 31.5, longitude: 74.3 } },
 };
 
 describe("booking service contracts", () => {
@@ -19,7 +19,7 @@ describe("booking service contracts", () => {
       findSlot: vi.fn().mockResolvedValue(openSlot),
       create,
     }, now);
-    expect(create).toHaveBeenCalledWith({ athleteId: "athlete-1", coachId: "coach-1", slotId: "slot-1", goal: "Improve my shooting form" });
+    expect(create).toHaveBeenCalledWith({ athleteId: "athlete-1", coachId: "coach-1", slotId: "slot-1", goal: "Improve my shooting form", status: "REQUESTED" });
   });
 
   it("rejects a coach attempting to book", async () => {
@@ -30,9 +30,12 @@ describe("booking service contracts", () => {
 
   it.each([
     [null, "SLOT_NOT_FOUND"],
+    [{ ...openSlot, retiredAt: new Date("2026-08-05T10:00:00.000Z") }, "SLOT_NOT_FOUND"],
     [{ ...openSlot, startsAt: new Date("2026-08-05T11:00:00.000Z") }, "SLOT_NOT_FUTURE"],
-    [{ ...openSlot, booking: { id: "booking-existing" } }, "SLOT_ALREADY_BOOKED"],
-    [{ ...openSlot, coach: { role: "ATHLETE" as const } }, "SLOT_COACH_INVALID"],
+    [{ ...openSlot, bookings: [{ id: "booking-existing", status: "REQUESTED" as const }] }, "SLOT_ALREADY_BOOKED"],
+    [{ ...openSlot, coach: { role: "ATHLETE" as const, deletedAt: null, coachProfile: null } }, "SLOT_COACH_INVALID"],
+    [{ ...openSlot, coach: { role: "COACH" as const, deletedAt: new Date(), coachProfile: null } }, "SLOT_COACH_INVALID"],
+    [{ ...openSlot, coach: { role: "COACH" as const, deletedAt: null, coachProfile: { userId: "coach-1", latitude: null, longitude: null } } }, "SLOT_COACH_INVALID"],
   ])("rejects an unavailable slot", async (slot, error) => {
     const create = vi.fn();
     await expect(reserveBooking({ slotId: "slot-1" }, athlete, { findSlot: vi.fn().mockResolvedValue(slot), create }, now)).rejects.toThrow(error);
@@ -42,7 +45,7 @@ describe("booking service contracts", () => {
   it("lets an athlete atomically cancel only their own confirmed booking", async () => {
     const removeIfConfirmed = vi.fn().mockResolvedValue(true);
     await cancelBooking("booking-1", athlete, { removeIfConfirmed });
-    expect(removeIfConfirmed).toHaveBeenCalledWith("booking-1", "athlete-1");
+    expect(removeIfConfirmed).toHaveBeenCalledWith("booking-1", "athlete-1", expect.any(Date));
   });
 
   it("rejects a stale, completed, or foreign cancellation without deleting", async () => {
@@ -53,7 +56,7 @@ describe("booking service contracts", () => {
   it("lets the booked coach atomically complete a confirmed booking", async () => {
     const markCompletedIfConfirmed = vi.fn().mockResolvedValue(true);
     await completeBooking("booking-1", coach, { markCompletedIfConfirmed });
-    expect(markCompletedIfConfirmed).toHaveBeenCalledWith("booking-1", "coach-1");
+    expect(markCompletedIfConfirmed).toHaveBeenCalledWith("booking-1", "coach-1", expect.any(Date));
   });
 
   it("rejects stale, completed, or foreign completion", async () => {

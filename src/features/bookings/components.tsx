@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { ReviewForm } from "@/src/features/reviews/components";
 import { TrainingPlanForm, TrainingPlanView } from "@/src/features/training-plans/components";
-import { cancelBookingAction, completeBookingAction, reserveBookingAction, type BookingState } from "./actions";
+import { cancelBookingAction, cancelByCoachAction, completeBookingAction, reserveBookingAction, respondToBookingAction, type BookingState } from "./actions";
 import type { DashboardBooking } from "./queries";
 
 const initialState: BookingState = {};
@@ -16,10 +16,21 @@ function formatSlot(startsAt: Date, endsAt: Date) {
 
 export function SlotPicker({ slots }: { slots: Array<{ id: string; startsAt: Date; endsAt: Date }> }) {
   const [state, action, pending] = useActionState(reserveBookingAction, initialState);
+  const [billingSaved, setBillingSaved] = useState(false);
   if (!slots.length) return <p className="rounded-xl bg-[var(--background)] p-4 text-[var(--muted)]">No open sessions right now. Check back soon.</p>;
 
   return (
-    <form action={action} className="grid gap-4">
+    <div className="grid gap-4">
+      {!billingSaved ? <form className="grid gap-3 rounded-xl border border-[var(--line)] p-4" onSubmit={(event) => { event.preventDefault(); setBillingSaved(true); }}>
+        <h3 className="font-black">Mock billing details</h3>
+        <p className="text-sm text-[var(--muted)]">Demo only. These details stay in your browser, are never sent or stored, and no charge is made.</p>
+        <label className="grid gap-1 font-bold">Name on card<input autoComplete="cc-name" className="rounded-xl border p-3 font-normal" maxLength={100} minLength={2} required /></label>
+        <label className="grid gap-1 font-bold">Card number<input aria-label="Card number" autoComplete="cc-number" className="rounded-xl border p-3 font-normal" inputMode="numeric" maxLength={19} minLength={13} pattern="[0-9 ]{13,19}" placeholder="4242 4242 4242 4242" required /></label>
+        <div className="grid grid-cols-2 gap-3"><label className="grid gap-1 font-bold">Expiry<input autoComplete="cc-exp" className="rounded-xl border p-3 font-normal" pattern="(0[1-9]|1[0-2])\/[0-9]{2}" placeholder="MM/YY" required /></label><label className="grid gap-1 font-bold">CVC<input autoComplete="cc-csc" className="rounded-xl border p-3 font-normal" inputMode="numeric" maxLength={4} minLength={3} pattern="[0-9]{3,4}" required type="password" /></label></div>
+        <button className="min-h-12 rounded-xl bg-[var(--foreground)] px-6 font-black text-white" type="submit">Save billing details</button>
+      </form> : <>
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 p-4"><p className="font-bold text-emerald-900">Billing details validated for this request.</p><button className="font-bold text-[var(--accent)] underline" onClick={() => setBillingSaved(false)} type="button">Change</button></div>
+      <form action={action} className="grid gap-4">
       <fieldset className="grid gap-3">
         <legend className="font-black">Choose an open session</legend>
         {slots.map((slot, index) => (
@@ -33,8 +44,9 @@ export function SlotPicker({ slots }: { slots: Array<{ id: string; startsAt: Dat
         <textarea className="min-h-24 rounded-xl border border-[var(--line)] bg-white p-3 font-normal" maxLength={500} name="goal" placeholder="Share a concise goal with your coach." />
       </label>
       {state.error && <p aria-live="polite" className="rounded-xl bg-red-50 p-3 font-semibold text-red-800">{state.error}</p>}
-      <button className="min-h-12 rounded-xl bg-[var(--accent)] px-6 font-black text-white disabled:opacity-60" disabled={pending} type="submit">{pending ? "Confirming…" : "Confirm booking"}</button>
-    </form>
+      <button className="min-h-12 rounded-xl bg-[var(--accent)] px-6 font-black text-white disabled:opacity-60" disabled={pending} type="submit">{pending ? "Sending…" : "Request booking"}</button>
+      </form></>}
+    </div>
   );
 }
 
@@ -47,15 +59,19 @@ export function BookingCard({ booking, role }: { booking: DashboardBooking; role
           <p className="text-sm font-bold uppercase tracking-[0.12em] text-[var(--accent)]">{booking.status}</p>
           <h3 className="mt-1 text-xl font-black">{role === "ATHLETE" ? "With" : "Athlete"}: {booking.otherPartyName}</h3>
         </div>
-        {role === "ATHLETE" && <Link className="font-bold text-[var(--accent)] underline" href={`/coaches/${booking.coachId}`}>Coach profile</Link>}
+        {role === "ATHLETE" && booking.coachExists && <Link className="font-bold text-[var(--accent)] underline" href={`/coaches/${booking.coachId}`}>Coach profile</Link>}
       </div>
       <p className="mt-3 font-semibold">{formatSlot(booking.startsAt, booking.endsAt)}</p>
       {booking.goal && <p className="mt-2 text-[var(--muted)]">Goal: {booking.goal}</p>}
-      {booking.status === "CONFIRMED" && (
+      {((role === "ATHLETE" && (booking.status === "REQUESTED" || booking.status === "CONFIRMED")) || (role === "COACH" && booking.status === "CONFIRMED" && new Date(booking.endsAt) <= new Date())) && (
         <form action={action} className="mt-4">
           <button className="min-h-11 rounded-xl border border-[var(--foreground)] px-4 font-bold" type="submit">{role === "ATHLETE" ? "Cancel booking" : "Mark completed"}</button>
         </form>
       )}
+      {role === "COACH" && booking.status === "REQUESTED" && <div className="mt-4 flex gap-3"><form action={respondToBookingAction.bind(null, booking.id, "accept")}><button className="min-h-11 rounded-xl bg-[var(--accent)] px-4 font-bold text-white">Accept</button></form><form action={respondToBookingAction.bind(null, booking.id, "decline")}><button className="min-h-11 rounded-xl border px-4 font-bold">Decline</button></form></div>}
+      {role === "COACH" && booking.status === "CONFIRMED" && new Date(booking.startsAt) > new Date() && <form action={cancelByCoachAction.bind(null, booking.id)} className="mt-3"><button className="min-h-11 rounded-xl border border-red-700 px-4 font-bold text-red-800">Cancel session</button></form>}
+      {role === "ATHLETE" && booking.status === "CANCELLED_BY_COACH" && <p className="mt-3 font-bold text-red-800">CANCELLED_BY_COACH — Your coach cancelled this session.</p>}
+      {role === "ATHLETE" && !booking.coachExists && <p className="mt-3 font-bold text-[var(--muted)]">Coach no longer exists.</p>}
       {role === "ATHLETE" && booking.status === "COMPLETED" && (
         booking.review
           ? <p className="mt-5 border-t border-[var(--line)] pt-5 font-semibold">Your review: ★ {booking.review.rating}/5{booking.review.comment ? ` — ${booking.review.comment}` : ""}</p>

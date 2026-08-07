@@ -61,10 +61,10 @@ async function main() {
     data: { coachId: coach.id, startsAt: lifecycleStart, endsAt: addMinutes(lifecycleStart, 60) },
   });
   const lifecycleBooking = await prisma.booking.create({
-    data: { athleteId: athlete.id, coachId: coach.id, slotId: lifecycleSlot.id, goal: testTag },
+    data: { athleteId: athlete.id, coachId: coach.id, slotId: lifecycleSlot.id, goal: testTag, status: "CONFIRMED" },
   });
   const [cancelled, completed] = await Promise.all([
-    prisma.booking.deleteMany({ where: { id: lifecycleBooking.id, athleteId: athlete.id, status: "CONFIRMED" } }),
+    prisma.booking.updateMany({ where: { id: lifecycleBooking.id, athleteId: athlete.id, status: "CONFIRMED" }, data: { status: "CANCELLED_BY_ATHLETE" } }),
     prisma.booking.updateMany({ where: { id: lifecycleBooking.id, coachId: coach.id, status: "CONFIRMED" }, data: { status: "COMPLETED" } }),
   ]);
   assert.equal(cancelled.count + completed.count, 1, "Exactly one lifecycle transition must win");
