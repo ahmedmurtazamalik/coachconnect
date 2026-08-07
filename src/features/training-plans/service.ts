@@ -2,7 +2,7 @@ import type { AiClient } from "../ai/gemini";
 import { trainingPlanSchema, type TrainingPlan } from "../ai/schemas";
 import { trainingPlanRequestSchema, type TrainingPlanRequest } from "./schemas";
 
-type PlanActor = { id: string; role: "ATHLETE" | "COACH" };
+type PlanActor = { id: string; role: "ATHLETE" | "COACH" | "DUAL" };
 type PlanRepository = {
   findBooking: (bookingId: string) => Promise<{
     id: string;
@@ -17,7 +17,7 @@ export async function generateBookingTrainingPlan(
   repository: PlanRepository,
   ai: AiClient,
 ): Promise<{ id: string }> {
-  if (actor.role !== "ATHLETE") throw new Error("FORBIDDEN");
+  if (actor.role !== "ATHLETE" && actor.role !== "DUAL") throw new Error("FORBIDDEN");
   const request = trainingPlanRequestSchema.parse(input);
   const booking = await repository.findBooking(request.bookingId);
   if (!booking || booking.athleteId !== actor.id) throw new Error("NOT_GENERATABLE");

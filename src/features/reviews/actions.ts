@@ -2,7 +2,8 @@
 
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/src/features/auth/guards";
+import { requireOnboardedRole } from "@/src/features/auth/guards";
+import { assertOnboardedTransactionRole } from "@/src/features/auth/transaction-guards";
 import { prisma } from "@/src/lib/prisma";
 import { submitReview } from "./service";
 
@@ -13,12 +14,14 @@ export async function createReviewAction(
   _previousState: ReviewState,
   formData: FormData,
 ): Promise<ReviewState> {
-  const actor = await requireRole("ATHLETE");
+  const actor = await requireOnboardedRole("ATHLETE");
   let coachId: string | undefined;
 
   try {
-    await submitReview(
-      actor,
+    await prisma.$transaction(async tx => {
+      const liveActor = await assertOnboardedTransactionRole(tx, actor.id, "ATHLETE");
+      await submitReview(
+      { id: liveActor.id, role: liveActor.role },
       {
         bookingId,
         rating: formData.get("rating") ?? "",
@@ -26,14 +29,14 @@ export async function createReviewAction(
       },
       {
         findBooking: async (id) => {
-          const booking = await prisma.booking.findUnique({
+          const booking = await tx.booking.findUnique({
             where: { id },
             select: { id: true, athleteId: true, coachId: true, status: true, review: { select: { id: true } } },
           });
           coachId = booking?.coachId;
           return booking;
         },
-        create: (input) => prisma.review.create({
+        create: (input) => tx.review.create({
           data: {
             bookingId: input.bookingId,
             rating: input.rating,
@@ -42,7 +45,8 @@ export async function createReviewAction(
           select: { id: true },
         }),
       },
-    );
+      );
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
     if (error instanceof Error && error.message === "ALREADY_REVIEWED") return { error: "This booking has already been reviewed." };
     if (error instanceof Error && error.message === "NOT_REVIEWABLE") return { error: "This booking is not eligible for review." };

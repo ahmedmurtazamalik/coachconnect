@@ -2,7 +2,8 @@
 
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/src/features/auth/guards";
+import { requireOnboardedRole } from "@/src/features/auth/guards";
+import { assertOnboardedTransactionRole } from "@/src/features/auth/transaction-guards";
 import { getAiClient } from "@/src/features/ai/config";
 import { aiRequestAllowed } from "@/src/features/ai/rate-limit";
 import { prisma } from "@/src/lib/prisma";
@@ -15,7 +16,7 @@ export async function generateTrainingPlanAction(
   _previousState: TrainingPlanState,
   formData: FormData,
 ): Promise<TrainingPlanState> {
-  const actor = await requireRole("ATHLETE");
+  const actor = await requireOnboardedRole("ATHLETE");
   if (!aiRequestAllowed(`plan:${actor.id}`)) return { error: "Plan generation is temporarily rate-limited. Try again later." };
 
   try {
@@ -27,12 +28,17 @@ export async function generateTrainingPlanAction(
           where: { id },
           select: { id: true, athleteId: true },
         }),
-        save: ({ bookingId: id, goal, plan }) => prisma.trainingPlan.upsert({
-          where: { bookingId: id },
-          update: { goal, content: plan as Prisma.InputJsonValue },
-          create: { bookingId: id, goal, content: plan as Prisma.InputJsonValue },
-          select: { id: true },
-        }),
+        save: ({ bookingId: id, goal, plan }) => prisma.$transaction(async tx => {
+          await assertOnboardedTransactionRole(tx, actor.id, "ATHLETE");
+          const owned = await tx.booking.findFirst({ where: { id, athleteId: actor.id }, select: { id: true } });
+          if (!owned) throw new Error("NOT_GENERATABLE");
+          return tx.trainingPlan.upsert({
+            where: { bookingId: id },
+            update: { goal, content: plan as Prisma.InputJsonValue },
+            create: { bookingId: id, goal, content: plan as Prisma.InputJsonValue },
+            select: { id: true },
+          });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }),
       },
       getAiClient(),
     );
