@@ -34,7 +34,7 @@ export default async function DashboardPage({ searchParams = Promise.resolve({})
         <p className="text-sm font-bold uppercase tracking-[0.18em] text-[var(--accent)]">{user.role.toLowerCase()} dashboard</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div><h1 className="text-4xl font-black sm:text-5xl">Welcome, {user.name}</h1><p className="mt-3 text-lg text-[var(--muted)]">{user.role === "ATHLETE" ? "Track your coaching sessions and goals." : "Publish availability and manage incoming sessions."}</p></div>
-          <Link className="font-bold text-[var(--accent)] underline" href={user.role === "ATHLETE" ? "/coaches" : `/coaches/${user.id}`}>{user.role === "ATHLETE" ? "Find another coach" : "View public profile"}</Link>
+          <Link className="font-bold text-[var(--accent)] underline" href={user.role === "ATHLETE" ? "/coaches" : `/coaches/${user.id}`}>{user.role === "ATHLETE" ? (bookings.length ? "Find another coach" : "Find a coach") : "View public profile"}</Link>
         </div>
         {params.booked === "1" && <p className="mt-6 rounded-xl bg-emerald-50 p-4 font-bold text-emerald-900">Booking confirmed. Your coach can now see it too.</p>}
         {params.notice && <p aria-live="polite" className="mt-6 rounded-xl bg-[var(--surface)] p-4 font-bold text-[var(--foreground)]">{params.notice}</p>}

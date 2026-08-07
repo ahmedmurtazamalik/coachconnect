@@ -11,7 +11,7 @@ export default function CoachesError({ reset }: { error: Error & { digest?: stri
         <p className="mt-4 text-lg leading-8 text-[var(--muted)]">The marketplace data is temporarily unavailable. Your filters are safe; retry the request or return home.</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <button className="min-h-11 rounded-full bg-[var(--accent)] px-6 font-bold text-white" onClick={reset} type="button">Try again</button>
-          <Link className="inline-flex min-h-11 items-center rounded-full border border-[var(--foreground)] px-6 font-bold" href="/">Return home</Link>
+          <Link className="inline-flex min-h-11 items-center rounded-full border border-[var(--foreground)] px-6 font-bold" data-interactive="button" href="/">Return home</Link>
         </div>
       </section>
     </main>

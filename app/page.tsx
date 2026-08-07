@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { CoachCard } from "@/src/features/coaches/components";
 import { listCoachSummaries } from "@/src/features/coaches/queries";
@@ -9,12 +10,18 @@ export default async function HomePage() {
   return (
     <main>
       <section className="mx-auto flex min-h-[76vh] max-w-6xl flex-col justify-center px-5 py-20 sm:px-8">
-        <p className="mb-4 text-sm font-bold uppercase tracking-[0.18em] text-[var(--accent)]">CoachConnect · local sports coaching</p>
+        <div className="mb-8 flex items-center gap-3">
+          <Image alt="" aria-hidden="true" height={52} priority src="/coachconnect-mark.svg" width={52} />
+          <div>
+            <p className="font-black tracking-tight">CoachConnect</p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">Local sports coaching</p>
+          </div>
+        </div>
         <h1 className="max-w-4xl text-5xl font-black leading-[1.02] sm:text-7xl">Find the right coach for what you are actually working on.</h1>
         <p className="mt-6 max-w-2xl text-lg leading-8 text-[var(--muted)]">Browse focused local coaches, compare their approach, and reserve a real open session without phone tag.</p>
         <div className="mt-10 flex flex-wrap gap-4">
-          <Link className="inline-flex min-h-12 items-center rounded-full bg-[var(--accent)] px-6 font-bold text-white hover:bg-[var(--accent-strong)]" href="/coaches">Browse coaches</Link>
-          <Link className="inline-flex min-h-12 items-center rounded-full border border-[var(--line)] bg-white px-6 font-bold" href="/auth/sign-in">Sign in</Link>
+          <Link className="inline-flex min-h-12 items-center rounded-full bg-[var(--accent)] px-6 font-bold text-white hover:bg-[var(--accent-strong)]" data-interactive="button" href="/coaches">Browse coaches</Link>
+          <Link className="inline-flex min-h-12 items-center rounded-full border border-[var(--line)] bg-white px-6 font-bold" data-interactive="button" href="/auth/sign-in">Sign in</Link>
         </div>
       </section>
       <section className="border-t border-[var(--line)] bg-[#ebe9e1] px-5 py-16 sm:px-8">

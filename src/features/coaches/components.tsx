@@ -22,7 +22,7 @@ export function CoachCard({ coach }: { coach: CoachSummary }) {
         </div>
         <p className="mt-3 min-h-12 leading-6 text-[var(--muted)]">{coach.headline}</p>
         <p className="mt-4 text-sm text-[var(--muted)]">{coach.locationLabel} · From <strong className="text-[var(--foreground)]">${(coach.hourlyRateCents / 100).toFixed(0)}/session</strong></p>
-        <Link className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--accent)] px-5 font-bold text-white hover:bg-[var(--accent-strong)]" href={`/coaches/${coach.id}`}>View profile</Link>
+        <Link className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--accent)] px-5 font-bold text-white hover:bg-[var(--accent-strong)]" data-interactive="button" href={`/coaches/${coach.id}`}>View profile</Link>
       </div>
     </article>
   );

@@ -14,10 +14,67 @@
 html { background: var(--background); }
 body {
   margin: 0;
-  background: var(--background);
+  background:
+    radial-gradient(circle at 12% -8%, rgb(13 107 79 / 12%), transparent 32rem),
+    radial-gradient(circle at 92% 18%, rgb(242 169 0 / 7%), transparent 26rem),
+    var(--background);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
-a { color: inherit; text-decoration: none; }
+a { text-decoration: none; }
+a:not([class*="text-"]) { color: inherit; }
 button, input, select, textarea { font: inherit; }
 :focus-visible { outline: 3px solid #f2a900; outline-offset: 3px; }
+
+button,
+a[data-interactive="button"] {
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  transition:
+    transform 170ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 170ms ease,
+    filter 170ms ease,
+    background-color 170ms ease,
+    border-color 170ms ease;
+}
+
+@media (hover: hover) {
+  button:not(:disabled):hover,
+  a[data-interactive="button"]:hover {
+    filter: brightness(0.9) saturate(1.18);
+    transform: translateY(-3px);
+    box-shadow:
+      0 4px 0 rgb(8 76 57 / 22%),
+      0 12px 24px rgb(13 107 79 / 20%);
+  }
+}
+
+button:not(:disabled):active,
+a[data-interactive="button"]:active {
+  filter: brightness(0.76) saturate(1.28);
+  transform: translateY(2px) scale(0.95);
+  box-shadow:
+    0 1px 0 rgb(8 76 57 / 28%),
+    inset 0 3px 5px rgb(0 0 0 / 22%);
+  transition-duration: 55ms;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.35) opacity(0.62);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  button,
+  a[data-interactive="button"] {
+    transition-duration: 0.01ms;
+  }
+  button:not(:disabled):hover,
+  button:not(:disabled):active,
+  a[data-interactive="button"]:hover,
+  a[data-interactive="button"]:active {
+    transform: none;
+  }
+}

@@ -49,7 +49,7 @@ export default async function CoachProfilePage({ params }: CoachProfilePageProps
           <h2 className="text-2xl font-black">Book a session</h2>
           <p className="mt-2 text-[var(--muted)]">Open times are shown in UTC.</p>
           <div className="mt-5">
-            {!session?.user ? <Link className="inline-flex min-h-12 items-center rounded-xl bg-[var(--accent)] px-6 font-black text-white" href={`/auth/sign-in?callbackUrl=${encodeURIComponent(`/coaches/${coach.id}`)}`}>Sign in to book</Link> : session.user.role === "ATHLETE" ? <SlotPicker slots={coach.slots} /> : <p className="rounded-xl bg-[var(--background)] p-4 text-[var(--muted)]">Coach accounts cannot book sessions. Manage your own availability from the dashboard.</p>}
+            {!session?.user ? <Link className="inline-flex min-h-12 items-center rounded-xl bg-[var(--accent)] px-6 font-black text-white" data-interactive="button" href={`/auth/sign-in?callbackUrl=${encodeURIComponent(`/coaches/${coach.id}`)}`}>Sign in to book</Link> : session.user.role === "ATHLETE" ? <SlotPicker slots={coach.slots} /> : <p className="rounded-xl bg-[var(--background)] p-4 text-[var(--muted)]">Coach accounts cannot book sessions. Manage your own availability from the dashboard.</p>}
           </div>
         </aside>
       </section>
