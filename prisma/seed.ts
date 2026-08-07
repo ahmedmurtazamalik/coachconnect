@@ -10,6 +10,24 @@ async function main() {
     update: { name: DEMO_USERS.athlete.name, passwordHash: DEMO_PASSWORD_HASH, role: UserRole.ATHLETE },
     create: { ...DEMO_USERS.athlete, passwordHash: DEMO_PASSWORD_HASH, role: UserRole.ATHLETE },
   });
+  await prisma.athleteProfile.upsert({
+    where: { userId: athlete.id },
+    update: {
+      bio: "I am a recreational athlete building consistent technique, confidence, and sustainable training habits.",
+      sports: ["Basketball", "Strength"],
+      experienceLevel: "Intermediate",
+      locationLabel: "Austin, TX",
+      goals: "Improve movement quality, build strength, and stay consistent week to week.",
+    },
+    create: {
+      userId: athlete.id,
+      bio: "I am a recreational athlete building consistent technique, confidence, and sustainable training habits.",
+      sports: ["Basketball", "Strength"],
+      experienceLevel: "Intermediate",
+      locationLabel: "Austin, TX",
+      goals: "Improve movement quality, build strength, and stay consistent week to week.",
+    },
+  });
 
   const coachByEmail = new Map<string, string>();
   for (const coach of DEMO_COACHES) {

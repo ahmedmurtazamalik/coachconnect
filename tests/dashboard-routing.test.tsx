@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import DashboardPage from "@/app/dashboard/page";
 
 const {
+  getAthleteProfileForEditingMock,
   getCoachProfileForEditingMock,
   hasCoachProfileMock,
   listAthleteBookingsMock,
@@ -12,6 +13,7 @@ const {
   listCoachBookingsMock,
   requireUserMock,
 } = vi.hoisted(() => ({
+  getAthleteProfileForEditingMock: vi.fn(),
   getCoachProfileForEditingMock: vi.fn(),
   hasCoachProfileMock: vi.fn(),
   listAthleteBookingsMock: vi.fn(),
@@ -21,6 +23,7 @@ const {
 }));
 
 vi.mock("@/src/features/auth/guards", () => ({ requireUser: requireUserMock }));
+vi.mock("@/src/features/athletes/queries", () => ({ getAthleteProfileForEditing: getAthleteProfileForEditingMock }));
 vi.mock("@/src/features/coaches/queries", () => ({
   getCoachProfileForEditing: getCoachProfileForEditingMock,
   hasCoachProfile: hasCoachProfileMock,
@@ -33,6 +36,7 @@ vi.mock("@/src/features/bookings/queries", () => ({
 vi.mock("@/src/features/bookings/components", () => ({ BookingCard: () => <div>booking card</div> }));
 vi.mock("@/src/components/site-header", () => ({ SiteHeader: () => <div>account header</div> }));
 vi.mock("@/src/components/coach-profile-form", () => ({ CoachProfileForm: () => <div>profile completion form</div> }));
+vi.mock("@/src/features/athletes/components", () => ({ AthleteProfileForm: () => <div>athlete profile form</div> }));
 
 afterEach(cleanup);
 
@@ -40,10 +44,13 @@ describe("dashboard routing", () => {
   it("invites an athlete with no bookings to find a coach", async () => {
     requireUserMock.mockResolvedValue({ id: "athlete-1", name: "New Athlete", role: "ATHLETE" });
     listAthleteBookingsMock.mockResolvedValue([]);
+    getAthleteProfileForEditingMock.mockResolvedValue(null);
 
     render(await DashboardPage());
 
     expect(screen.getByRole("link", { name: "Find a coach" }).getAttribute("href")).toBe("/coaches");
+    expect(getAthleteProfileForEditingMock).toHaveBeenCalledWith("athlete-1");
+    expect(screen.getByText("athlete profile form")).toBeTruthy();
   });
 
   it("invites an athlete with an existing booking to find another coach", async () => {

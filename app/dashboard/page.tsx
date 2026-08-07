@@ -2,6 +2,8 @@ import Link from "next/link";
 import { CoachProfileForm } from "@/src/components/coach-profile-form";
 import { SiteHeader } from "@/src/components/site-header";
 import { AvailabilityForm } from "@/src/features/availability/components";
+import { AthleteProfileForm } from "@/src/features/athletes/components";
+import { getAthleteProfileForEditing } from "@/src/features/athletes/queries";
 import { deleteAvailabilityAction } from "@/src/features/availability/actions";
 import { listCoachAvailability } from "@/src/features/availability/queries";
 import { requireUser } from "@/src/features/auth/guards";
@@ -23,9 +25,12 @@ export default async function DashboardPage({ searchParams = Promise.resolve({})
     return <><SiteHeader user={user} /><main className="mx-auto min-h-screen max-w-5xl px-6 py-16"><p className="text-sm font-bold uppercase tracking-[0.18em] text-[var(--accent)]">Coach onboarding</p><h1 className="mt-3 text-5xl font-black">Complete your public profile</h1><CoachProfileForm /></main></>;
   }
 
-  const bookings = user.role === "ATHLETE" ? await listAthleteBookings(user.id) : await listCoachBookings(user.id);
-  const availability = user.role === "COACH" ? await listCoachAvailability(user.id) : [];
-  const coachProfile = user.role === "COACH" ? await getCoachProfileForEditing(user.id) : null;
+  const [bookings, availability, coachProfile, athleteProfile] = await Promise.all([
+    user.role === "ATHLETE" ? listAthleteBookings(user.id) : listCoachBookings(user.id),
+    user.role === "COACH" ? listCoachAvailability(user.id) : Promise.resolve([]),
+    user.role === "COACH" ? getCoachProfileForEditing(user.id) : Promise.resolve(null),
+    user.role === "ATHLETE" ? getAthleteProfileForEditing(user.id) : Promise.resolve(null),
+  ]);
 
   return (
     <>
@@ -53,6 +58,14 @@ export default async function DashboardPage({ searchParams = Promise.resolve({})
           <details className="mt-8 rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-6">
             <summary className="cursor-pointer text-xl font-black">Edit public profile</summary>
             <CoachProfileForm profile={coachProfile} />
+          </details>
+        )}
+
+        {user.role === "ATHLETE" && !athleteProfile && <AthleteProfileForm />}
+        {user.role === "ATHLETE" && athleteProfile && (
+          <details className="mt-8 rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-6">
+            <summary className="cursor-pointer text-xl font-black">Edit athlete profile</summary>
+            <AthleteProfileForm profile={athleteProfile} />
           </details>
         )}
 
