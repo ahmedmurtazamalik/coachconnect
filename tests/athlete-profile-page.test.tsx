@@ -19,7 +19,7 @@ vi.mock("@/src/features/athletes/queries", () => ({
       locationLabel: "Central Austin",
       goals: "Build endurance and improve pacing without overtraining.",
     },
-    reviews: [{ id: "review-1", rating: 5, comment: "Clear and focused.", createdAt: new Date("2026-02-01T00:00:00.000Z"), coachId: "coach-1", coachName: "Jordan Lee" }],
+    reviews: [{ id: "review-1", rating: 5, comment: "Clear and focused.", createdAt: new Date("2026-02-01T00:00:00.000Z"), sessionAt: new Date("2026-01-30T10:00:00.000Z"), coachId: "coach-1", coachName: "Jordan Lee", coachAvailable: false }],
   }),
 }));
 
@@ -35,7 +35,8 @@ describe("public athlete profile", () => {
     expect(screen.getAllByRole("link", { name: "Dashboard" }).some((link) => link.getAttribute("href") === "/dashboard")).toBe(true);
     expect(screen.getByRole("heading", { name: "Training goals" })).toBeTruthy();
     expect(screen.getByText("Build endurance and improve pacing without overtraining.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Jordan Lee" }).getAttribute("href")).toBe("/coaches/coach-1");
+    expect(screen.queryByText("Jordan Lee")).toBeNull();
+    expect(screen.getByText(/Coach profile no longer available/)).toBeTruthy();
     expect(screen.queryByText(/email/i)).toBeNull();
   });
 });

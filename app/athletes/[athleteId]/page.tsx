@@ -9,7 +9,7 @@ import { getPublicAthleteProfile } from "@/src/features/athletes/queries";
 export const dynamic = "force-dynamic";
 
 type AthleteProfilePageProps = { params: Promise<{ athleteId: string }> };
-const reviewDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+const reviewDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
 export default async function AthleteProfilePage({ params }: AthleteProfilePageProps) {
   const { athleteId } = await params;
@@ -52,7 +52,7 @@ export default async function AthleteProfilePage({ params }: AthleteProfilePageP
             <section className="mt-10">
               <p className="eyebrow">Verified sessions</p>
               <h2 className="mt-4 text-3xl font-extrabold tracking-[-0.045em]">Reviews by {firstName}</h2>
-              {athlete.reviews.length ? <ul className="mt-5 grid gap-4">{athlete.reviews.map((review) => <li className="rounded-[1.5rem] border border-[var(--line)] bg-white p-6" key={review.id}><div className="flex flex-wrap items-center justify-between gap-3"><p className="font-extrabold">★ {review.rating}/5 for <Link className="text-[var(--accent)] underline decoration-2 underline-offset-4" href={`/coaches/${review.coachId}`}>{review.coachName}</Link></p><time className="text-sm font-semibold text-[var(--muted)]" dateTime={review.createdAt.toISOString()}>{reviewDate.format(review.createdAt)}</time></div>{review.comment ? <p className="mt-3 leading-7 text-[var(--muted)]">{review.comment}</p> : null}</li>)}</ul> : <p className="mt-4 text-[var(--muted)]">No published reviews yet.</p>}
+              {athlete.reviews.length ? <ul className="mt-5 grid gap-4">{athlete.reviews.map((review) => <li className="rounded-[1.5rem] border border-[var(--line)] bg-white p-6" key={review.id}><div className="flex flex-wrap items-center justify-between gap-3"><p className="font-extrabold">★ {review.rating}/5 for {review.coachAvailable ? <Link className="text-[var(--accent)] underline decoration-2 underline-offset-4" href={`/coaches/${review.coachId}`}>{review.coachName}</Link> : <span className="text-[var(--muted)]">Coach profile no longer available</span>}</p><time className="text-sm font-semibold text-[var(--muted)]" dateTime={review.sessionAt.toISOString()}>Session: {reviewDate.format(review.sessionAt)} UTC</time></div>{review.comment ? <p className="mt-3 leading-7 text-[var(--muted)]">{review.comment}</p> : null}</li>)}</ul> : <p className="mt-4 text-[var(--muted)]">No published reviews yet.</p>}
             </section>
           </div>
         </section>

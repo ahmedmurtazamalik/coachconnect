@@ -4,6 +4,7 @@ import { prisma } from "@/src/lib/prisma";
 import { profilePhotoPath } from "@/src/features/profile-photos/paths";
 import { coachProfileSchema, type CoachProfileInput, type CoachSearchFilters } from "./schemas";
 import { filterCoachSummaries, listBookableSlots, summarizeRatings } from "./service";
+import { hasValidCoordinates, isPublicAthlete } from "@/src/features/profiles/public-identity";
 
 export type CoachSummary = {
   id: string;
@@ -16,6 +17,9 @@ export type CoachSummary = {
   levels: string[];
   coachingStyle: string;
   photoPath: string;
+  latitude: number;
+  longitude: number;
+  trainingFormats: ("ONLINE" | "IN_PERSON")[];
   rating: number | null;
   reviewCount: number;
 };
@@ -52,7 +56,7 @@ export function coachWhereFromIntent(intent: CoachSearchIntent): Prisma.CoachPro
 
 async function loadCoachSummaries(where: Prisma.CoachProfileWhereInput = {}): Promise<CoachSummary[]> {
   const profiles = await prisma.coachProfile.findMany({
-    where,
+    where: { AND: [where, { latitude: { not: null }, longitude: { not: null }, user: { deletedAt: null, role: { in: ["COACH", "DUAL"] } } }] },
     include: { user: { select: { name: true, profilePhoto: { select: { contentHash: true } } } } },
     orderBy: { user: { name: "asc" } },
   });
@@ -62,9 +66,10 @@ async function loadCoachSummaries(where: Prisma.CoachProfileWhereInput = {}): Pr
     select: { rating: true, booking: { select: { coachId: true } } },
   });
 
-  const summaries = profiles.map((profile) => {
+  const summaries = profiles.flatMap((profile): CoachSummary[] => {
+    if (!hasValidCoordinates(profile)) return [];
     const ratings = reviews.filter((review) => review.booking.coachId === profile.userId);
-    return {
+    return [{
       id: profile.userId,
       name: profile.user.name,
       headline: profile.headline,
@@ -75,9 +80,12 @@ async function loadCoachSummaries(where: Prisma.CoachProfileWhereInput = {}): Pr
       levels: profile.levels,
       coachingStyle: profile.coachingStyle,
       photoPath: profile.user.profilePhoto ? profilePhotoPath(profile.userId, profile.user.profilePhoto.contentHash) : profile.photoPath,
+      latitude: profile.latitude,
+      longitude: profile.longitude,
+      trainingFormats: profile.trainingFormats,
       rating: ratings.length ? ratings.reduce((sum, review) => sum + review.rating, 0) / ratings.length : null,
       reviewCount: ratings.length,
-    };
+    }];
   });
 
   return summaries;
@@ -95,26 +103,28 @@ export type PublicCoachProfile = CoachSummary & {
   bio: string;
   levels: string[];
   slots: Array<{ id: string; startsAt: Date; endsAt: Date }>;
-  reviews: Array<{ id: string; rating: number; comment: string | null; athleteId: string; athleteName: string; athletePhotoPath: string | null; createdAt: Date }>;
+  reviews: Array<{ id: string; rating: number; comment: string | null; athleteId: string; athleteName: string; athleteAvailable: boolean; athletePhotoPath: string | null; createdAt: Date; sessionAt: Date }>;
 };
 
 export async function getPublicCoachProfile(coachId: string): Promise<PublicCoachProfile | null> {
-  const profile = await prisma.coachProfile.findUnique({
-    where: { userId: coachId },
+  const profile = await prisma.coachProfile.findFirst({
+    where: { userId: coachId, latitude: { not: null }, longitude: { not: null }, user: { deletedAt: null, role: { in: ["COACH", "DUAL"] } } },
     include: {
       user: {
         select: {
           name: true,
           profilePhoto: { select: { contentHash: true } },
           availability: {
-            include: { booking: { select: { id: true } } },
+            where: { retiredAt: null },
+            include: { bookings: { select: { status: true } } },
             orderBy: { startsAt: "asc" },
           },
           coachBookings: {
             where: { review: { isNot: null } },
             include: {
-              athlete: { select: { id: true, name: true, profilePhoto: { select: { contentHash: true } } } },
+              athlete: { select: { id: true, name: true, role: true, deletedAt: true, athleteProfile: { select: { latitude: true, longitude: true } }, profilePhoto: { select: { contentHash: true } } } },
               review: true,
+              slot: { select: { startsAt: true } },
             },
             orderBy: { createdAt: "desc" },
           },
@@ -122,17 +132,23 @@ export async function getPublicCoachProfile(coachId: string): Promise<PublicCoac
       },
     },
   });
-  if (!profile) return null;
+  if (!profile || !hasValidCoordinates(profile)) return null;
 
-  const reviews = profile.user.coachBookings.flatMap((booking) => booking.review ? [{
-    id: booking.review.id,
-    rating: booking.review.rating,
-    comment: booking.review.comment,
-    athleteId: booking.athlete.id,
-    athleteName: booking.athlete.name,
-    athletePhotoPath: booking.athlete.profilePhoto ? profilePhotoPath(booking.athlete.id, booking.athlete.profilePhoto.contentHash) : null,
-    createdAt: booking.review.createdAt,
-  }] : []);
+  const reviews = profile.user.coachBookings.flatMap((booking) => {
+    if (!booking.review) return [];
+    const athleteAvailable = isPublicAthlete(booking.athlete);
+    return [{
+      id: booking.review.id,
+      rating: booking.review.rating,
+      comment: booking.review.comment,
+      athleteId: athleteAvailable ? booking.athlete.id : "",
+      athleteName: athleteAvailable ? booking.athlete.name : "Unavailable athlete",
+      athleteAvailable,
+      athletePhotoPath: athleteAvailable && booking.athlete.profilePhoto ? profilePhotoPath(booking.athlete.id, booking.athlete.profilePhoto.contentHash) : null,
+      createdAt: booking.review.createdAt,
+      sessionAt: booking.slot.startsAt,
+    }];
+  });
   const ratingSummary = summarizeRatings(reviews.map((review) => review.rating));
   const slots = listBookableSlots(profile.user.availability).map(({ id, startsAt, endsAt }) => ({ id, startsAt, endsAt }));
 
@@ -148,13 +164,18 @@ export async function getPublicCoachProfile(coachId: string): Promise<PublicCoac
     levels: profile.levels,
     coachingStyle: profile.coachingStyle,
     photoPath: profile.user.profilePhoto ? profilePhotoPath(profile.userId, profile.user.profilePhoto.contentHash) : profile.photoPath,
+    latitude: profile.latitude,
+    longitude: profile.longitude,
+    trainingFormats: profile.trainingFormats,
     ...ratingSummary,
     slots,
     reviews,
   };
 }
 
-export async function getCoachProfileForEditing(userId: string): Promise<CoachProfileInput | null> {
+export type CoachProfileEdit = Omit<CoachProfileInput, "latitude" | "longitude"> & { latitude: number | null; longitude: number | null };
+
+export async function getCoachProfileForEditing(userId: string): Promise<CoachProfileEdit | null> {
   const profile = await prisma.coachProfile.findUnique({
     where: { userId },
     select: {
@@ -166,16 +187,21 @@ export async function getCoachProfileForEditing(userId: string): Promise<CoachPr
       coachingStyle: true,
       hourlyRateCents: true,
       locationLabel: true,
+      latitude: true,
+      longitude: true,
+      trainingFormats: true,
       photoPath: true,
     },
   });
-  return profile ? coachProfileSchema.parse(profile) : null;
+  if (!profile) return null;
+  const parsed = coachProfileSchema.safeParse({ ...profile, latitude: profile.latitude ?? 0, longitude: profile.longitude ?? 0 });
+  return parsed.success ? { ...parsed.data, latitude: profile.latitude, longitude: profile.longitude } : null;
 }
 
 export async function hasCoachProfile(userId: string): Promise<boolean> {
-  const profile = await prisma.coachProfile.findUnique({
-    where: { userId },
-    select: { userId: true },
+  const profile = await prisma.coachProfile.findFirst({
+    where: { userId, latitude: { not: null }, longitude: { not: null }, user: { deletedAt: null, role: { in: ["COACH", "DUAL"] } } },
+    select: { latitude: true, longitude: true },
   });
-  return profile !== null;
+  return hasValidCoordinates(profile);
 }
