@@ -31,6 +31,10 @@ describe("coach discovery", () => {
     });
   });
 
+  it("rejects an inverted price range", () => {
+    expect(coachSearchSchema.safeParse({ minPrice: 100, maxPrice: 50 }).success).toBe(false);
+  });
+
   it("filters by exact sport", () => {
     expect(filterCoachSummaries(coaches, { sport: "Running" }).map((coach) => coach.id)).toEqual(["coach-2"]);
   });

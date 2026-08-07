@@ -30,7 +30,7 @@ export function CoachCard({ coach }: { coach: CoachSummary }) {
 
 export function CoachFilters({ filters }: { filters: CoachSearchFilters }) {
   return (
-    <form aria-label="Filter coaches" className="grid gap-4 rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-5 md:grid-cols-[1fr_220px_auto]" method="get">
+    <form aria-label="Filter coaches" className="grid gap-4 rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-5 md:grid-cols-3" method="get">
       <label className="grid gap-2 font-bold">Keyword
         <input className="min-h-11 rounded-xl border border-[var(--line)] bg-white px-4 font-normal" defaultValue={filters.keyword ?? ""} maxLength={100} name="keyword" placeholder="Name, specialty, or style" />
       </label>
@@ -40,6 +40,11 @@ export function CoachFilters({ filters }: { filters: CoachSearchFilters }) {
           {coachSports.map((sport) => <option key={sport} value={sport}>{sport}</option>)}
         </select>
       </label>
+      <label className="grid gap-2 font-bold">City<input className="min-h-11 rounded-xl border border-[var(--line)] px-4 font-normal" defaultValue={filters.city ?? ""} name="city" /></label>
+      <label className="grid gap-2 font-bold">Format<select className="min-h-11 rounded-xl border px-4 font-normal" defaultValue={filters.format ?? ""} name="format"><option value="">Any format</option><option value="ONLINE">Online</option><option value="IN_PERSON">In person</option></select></label>
+      <label className="grid gap-2 font-bold">Minimum price<input className="min-h-11 rounded-xl border px-4 font-normal" defaultValue={filters.minPrice} min="0" name="minPrice" type="number" /></label>
+      <label className="grid gap-2 font-bold">Maximum price<input className="min-h-11 rounded-xl border px-4 font-normal" defaultValue={filters.maxPrice} min="0" name="maxPrice" type="number" /></label>
+      <label className="grid gap-2 font-bold">Sort price<select className="min-h-11 rounded-xl border px-4 font-normal" defaultValue={filters.priceSort ?? ""} name="priceSort"><option value="">Recommended</option><option value="asc">Low to high</option><option value="desc">High to low</option></select></label>
       <button className="min-h-11 self-end rounded-xl bg-[var(--foreground)] px-6 font-bold text-white" type="submit">Find coaches</button>
     </form>
   );

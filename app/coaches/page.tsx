@@ -22,7 +22,7 @@ function multiple(value: string | string[] | undefined) {
 
 export default async function CoachesPage({ searchParams }: CoachesPageProps) {
   const params = await searchParams;
-  const parsed = coachSearchSchema.safeParse({ sport: scalar(params.sport) || undefined, keyword: scalar(params.keyword) || undefined });
+  const parsed = coachSearchSchema.safeParse({ sport: scalar(params.sport) || undefined, keyword: scalar(params.keyword) || undefined, city: scalar(params.city) || undefined, format: scalar(params.format) || undefined, minPrice: scalar(params.minPrice) || undefined, maxPrice: scalar(params.maxPrice) || undefined, priceSort: scalar(params.priceSort) || undefined });
   const filters = parsed.success ? parsed.data : {};
   const aiMode = scalar(params.mode) === "ai";
   const aiIntent = aiMode ? parseCoachSearchIntentParams({
@@ -51,7 +51,7 @@ export default async function CoachesPage({ searchParams }: CoachesPageProps) {
       {aiMode && aiIntent && <AiFilterChips intent={aiIntent} />}
       <div className="mt-6 flex items-center justify-between gap-4">
         <p aria-live="polite" className="font-bold">{coaches.length} {coaches.length === 1 ? "coach" : "coaches"}</p>
-        {(aiMode || filters.sport || filters.keyword) && <Link className="font-bold text-[var(--accent)] underline" href="/coaches">Clear filters</Link>}
+        {(aiMode || Object.keys(filters).length > 0) && <Link className="font-bold text-[var(--accent)] underline" href="/coaches">Clear filters</Link>}
       </div>
       {coaches.length ? (
         <section aria-label="Coach results" className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
