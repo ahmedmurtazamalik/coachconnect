@@ -6,7 +6,7 @@ import { signOut } from "next-auth/react";
 
 type HeaderUser = {
   name?: string | null;
-  role: "ATHLETE" | "COACH";
+  role: "ATHLETE" | "COACH" | "DUAL";
 };
 
 const navLinkClass = "nav-link min-h-11 items-center rounded-full px-4 text-sm font-bold";
