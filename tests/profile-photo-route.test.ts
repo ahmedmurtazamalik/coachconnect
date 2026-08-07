@@ -8,11 +8,12 @@ import { GET as getVersionedPhoto } from "@/app/api/profile-photos/[userId]/[ver
 import { profilePhotoPath } from "@/src/features/profile-photos/paths";
 
 beforeEach(() => findUniqueMock.mockReset());
+const publicUser = { role: "ATHLETE", deletedAt: null, athleteProfile: { latitude: 31.5, longitude: 74.3 }, coachProfile: null };
 
 describe("profile photo route", () => {
   it("serves validated bytes with pinned security headers", async () => {
     const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
-    findUniqueMock.mockResolvedValue({ data: bytes, mimeType: "image/png", byteSize: bytes.byteLength, contentHash: "a".repeat(64) });
+    findUniqueMock.mockResolvedValue({ data: bytes, mimeType: "image/png", byteSize: bytes.byteLength, contentHash: "a".repeat(64), user: publicUser });
 
     const response = await GET(new Request("http://localhost/api/profile-photos/athlete-1"), { params: Promise.resolve({ userId: "athlete-1" }) });
 
@@ -28,16 +29,26 @@ describe("profile photo route", () => {
     expect(response.status).toBe(404);
   });
 
-  it("serves only the current immutable photo version", async () => {
+  it("does not serve a photo when the user has no complete public profile", async () => {
+    findUniqueMock.mockResolvedValue({
+      data: new Uint8Array([1]), mimeType: "image/png", byteSize: 1, contentHash: "a".repeat(64),
+      user: { role: "COACH", deletedAt: null, coachProfile: null, athleteProfile: null },
+    });
+    const response = await GET(new Request("http://localhost/api/profile-photos/coach-1"), { params: Promise.resolve({ userId: "coach-1" }) });
+    expect(response.status).toBe(404);
+  });
+
+  it("serves only the current photo version with revalidation", async () => {
     const version = "a".repeat(64);
-    findUniqueMock.mockResolvedValue({ data: new Uint8Array([1]), mimeType: "image/png", byteSize: 1, contentHash: version });
+    findUniqueMock.mockResolvedValue({ data: new Uint8Array([1]), mimeType: "image/png", byteSize: 1, contentHash: version, user: publicUser });
 
     expect(profilePhotoPath("athlete-1", version)).toBe(`/api/profile-photos/athlete-1/${version}`);
     const current = await getVersionedPhoto(new Request("http://localhost/photo"), { params: Promise.resolve({ userId: "athlete-1", version }) });
     const stale = await getVersionedPhoto(new Request("http://localhost/photo"), { params: Promise.resolve({ userId: "athlete-1", version: "1" }) });
 
     expect(current.status).toBe(200);
-    expect(current.headers.get("cache-control")).toContain("immutable");
+    expect(current.headers.get("cache-control")).toContain("must-revalidate");
+    expect(current.headers.get("cache-control")).not.toContain("immutable");
     expect(stale.status).toBe(404);
   });
 });

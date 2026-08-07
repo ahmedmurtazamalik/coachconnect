@@ -1,4 +1,5 @@
 import { prisma } from "@/src/lib/prisma";
+import { hasPublicProfile } from "@/src/features/profiles/public-identity";
 
 export async function serveProfilePhoto(request: Request, userId: string, expectedVersion?: string) {
   if (expectedVersion !== undefined && !/^[0-9a-f]{64}$/.test(expectedVersion)) {
@@ -6,9 +7,12 @@ export async function serveProfilePhoto(request: Request, userId: string, expect
   }
   const photo = await prisma.profilePhoto.findUnique({
     where: { userId },
-    select: { data: true, mimeType: true, byteSize: true, contentHash: true },
+    select: {
+      data: true, mimeType: true, byteSize: true, contentHash: true,
+      user: { select: { role: true, deletedAt: true, athleteProfile: { select: { latitude: true, longitude: true } }, coachProfile: { select: { latitude: true, longitude: true } } } },
+    },
   });
-  if (!photo) return new Response("Profile photo not found", { status: 404 });
+  if (!photo || !hasPublicProfile(photo.user)) return new Response("Profile photo not found", { status: 404 });
 
   const version = photo.contentHash;
   if (expectedVersion !== undefined && expectedVersion !== version) {
@@ -20,9 +24,7 @@ export async function serveProfilePhoto(request: Request, userId: string, expect
 
   return new Response(photo.data, {
     headers: {
-      "Cache-Control": expectedVersion === undefined
-        ? "public, max-age=300, stale-while-revalidate=86400"
-        : "public, max-age=31536000, immutable",
+      "Cache-Control": "public, max-age=0, must-revalidate",
       "Content-Length": String(photo.byteSize),
       "Content-Type": photo.mimeType,
       ETag: etag,
