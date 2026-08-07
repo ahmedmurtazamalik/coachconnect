@@ -20,7 +20,16 @@ export default async function DashboardPage({ searchParams = Promise.resolve({})
   const needsProfileCompletion = user.role === "COACH" && !(await hasCoachProfile(user.id));
 
   if (needsProfileCompletion) {
-    return <><SiteHeader user={user} /><main className="mx-auto min-h-screen max-w-5xl px-6 py-16"><p className="text-sm font-bold uppercase tracking-[0.18em] text-[var(--accent)]">Coach onboarding</p><h1 className="mt-3 text-5xl font-black">Complete your public profile</h1><CoachProfileForm /></main></>;
+    return (
+      <div className="min-h-screen bg-[#0d1114] text-white">
+        <SiteHeader user={user} />
+        <main className="mx-auto max-w-5xl px-6 py-16">
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-[#e3fe00] font-heading">Coach onboarding</p>
+          <h1 className="mt-3 text-4xl font-black uppercase tracking-tight text-white font-heading sm:text-5xl">Complete your public profile</h1>
+          <CoachProfileForm />
+        </main>
+      </div>
+    );
   }
 
   const bookings = user.role === "ATHLETE" ? await listAthleteBookings(user.id) : await listCoachBookings(user.id);
@@ -28,39 +37,80 @@ export default async function DashboardPage({ searchParams = Promise.resolve({})
   const coachProfile = user.role === "COACH" ? await getCoachProfileForEditing(user.id) : null;
 
   return (
-    <>
+    <div className="min-h-screen bg-[#0d1114] text-white">
       <SiteHeader user={user} />
-      <main className="mx-auto min-h-screen max-w-6xl px-5 py-12 sm:px-8">
-        <p className="text-sm font-bold uppercase tracking-[0.18em] text-[var(--accent)]">{user.role.toLowerCase()} dashboard</p>
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-          <div><h1 className="text-4xl font-black sm:text-5xl">Welcome, {user.name}</h1><p className="mt-3 text-lg text-[var(--muted)]">{user.role === "ATHLETE" ? "Track your coaching sessions and goals." : "Publish availability and manage incoming sessions."}</p></div>
-          <Link className="font-bold text-[var(--accent)] underline" href={user.role === "ATHLETE" ? "/coaches" : `/coaches/${user.id}`}>{user.role === "ATHLETE" ? "Find another coach" : "View public profile"}</Link>
+      <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#e3fe00] font-heading">{user.role.toLowerCase()} dashboard</p>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-4 border-b border-[#28323c] pb-6">
+          <div>
+            <h1 className="text-4xl font-black uppercase tracking-tight text-white font-heading sm:text-5xl">Welcome, {user.name}</h1>
+            <p className="mt-2 text-base text-[#9da9b4]">{user.role === "ATHLETE" ? "Track your coaching sessions and goals." : "Publish availability and manage incoming sessions."}</p>
+          </div>
+          <Link className="min-h-[44px] inline-flex items-center text-xs font-black uppercase tracking-wider text-[#e3fe00] hover:underline" href={user.role === "ATHLETE" ? "/coaches" : `/coaches/${user.id}`}>
+            {user.role === "ATHLETE" ? "Find another coach →" : "View public profile →"}
+          </Link>
         </div>
-        {params.booked === "1" && <p className="mt-6 rounded-xl bg-emerald-50 p-4 font-bold text-emerald-900">Booking confirmed. Your coach can now see it too.</p>}
-        {params.notice && <p aria-live="polite" className="mt-6 rounded-xl bg-[var(--surface)] p-4 font-bold text-[var(--foreground)]">{params.notice}</p>}
+
+        {params.booked === "1" && (
+          <p className="mt-6 rounded-2xl border border-emerald-500/30 bg-emerald-950/40 p-4 font-bold text-emerald-300 text-sm">
+            Booking confirmed. Your coach can now see it too.
+          </p>
+        )}
+        {params.notice && (
+          <p aria-live="polite" className="mt-6 rounded-2xl border border-[#28323c] bg-[#161c22] p-4 font-bold text-white text-sm">
+            {params.notice}
+          </p>
+        )}
 
         {user.role === "COACH" && (
           <section className="mt-10 grid gap-6 lg:grid-cols-2">
             <AvailabilityForm />
-            <div className="rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-6">
-              <h2 className="text-2xl font-black">Upcoming availability</h2>
-              {availability.length ? <ul className="mt-4 grid gap-3">{availability.map((slot) => <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--background)] p-4" key={slot.id}><span className="font-semibold">{utcFormat.format(slot.startsAt)} UTC</span>{slot.isBooked ? <span className="font-bold text-[var(--accent)]">Booked</span> : <form action={deleteAvailabilityAction.bind(null, slot.id)}><button className="min-h-11 rounded-lg border border-[var(--foreground)] px-3 font-bold" type="submit">Remove</button></form>}</li>)}</ul> : <p className="mt-3 text-[var(--muted)]">No future availability published.</p>}
+            <div className="rounded-3xl border border-[#28323c] bg-[#161c22] p-6 shadow-md">
+              <h2 className="text-2xl font-black uppercase tracking-tight text-white font-heading">Upcoming availability</h2>
+              {availability.length ? (
+                <ul className="mt-4 grid gap-3">
+                  {availability.map((slot) => (
+                    <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#28323c] bg-[#0d1114] p-4" key={slot.id}>
+                      <span className="font-semibold text-sm text-white">{utcFormat.format(slot.startsAt)} UTC</span>
+                      {slot.isBooked ? (
+                        <span className="font-black text-xs uppercase tracking-wider text-[#e3fe00]">Booked</span>
+                      ) : (
+                        <form action={deleteAvailabilityAction.bind(null, slot.id)}>
+                          <button className="min-h-[36px] rounded-lg border border-[#28323c] bg-[#161c22] px-3 text-xs font-bold text-white transition-all hover:border-red-500/50 hover:text-red-400 active:scale-95 cursor-pointer" type="submit">
+                            Remove
+                          </button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 text-sm text-[#9da9b4]">No future availability published.</p>
+              )}
             </div>
           </section>
         )}
 
         {user.role === "COACH" && coachProfile && (
-          <details className="mt-8 rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-6">
-            <summary className="cursor-pointer text-xl font-black">Edit public profile</summary>
+          <details className="mt-8 rounded-3xl border border-[#28323c] bg-[#161c22] p-6 shadow-md">
+            <summary className="cursor-pointer text-xl font-black uppercase tracking-tight text-white font-heading hover:text-[#e3fe00] transition-colors">Edit public profile</summary>
             <CoachProfileForm profile={coachProfile} />
           </details>
         )}
 
-        <section className="mt-10">
-          <h2 className="text-3xl font-black">{user.role === "ATHLETE" ? "Your bookings" : "Incoming bookings"}</h2>
-          {bookings.length ? <div className="mt-5 grid gap-4 md:grid-cols-2">{bookings.map((booking) => <BookingCard booking={booking} key={booking.id} role={user.role} />)}</div> : <div className="mt-5 rounded-[1.5rem] border border-dashed border-[var(--line)] p-8 text-center text-[var(--muted)]">{user.role === "ATHLETE" ? "No bookings yet. Browse coaches to reserve an open time." : "No athletes have booked your open times yet."}</div>}
+        <section className="mt-12">
+          <h2 className="text-3xl font-black uppercase tracking-tight text-white font-heading">{user.role === "ATHLETE" ? "Your bookings" : "Incoming bookings"}</h2>
+          {bookings.length ? (
+            <div className="mt-6 grid gap-6 md:grid-cols-2">
+              {bookings.map((booking) => <BookingCard booking={booking} key={booking.id} role={user.role} />)}
+            </div>
+          ) : (
+            <div className="mt-6 rounded-3xl border border-dashed border-[#28323c] bg-[#161c22] p-10 text-center text-[#9da9b4] text-sm">
+              {user.role === "ATHLETE" ? "No bookings yet. Browse coaches to reserve an open time." : "No athletes have booked your open times yet."}
+            </div>
+          )}
         </section>
       </main>
-    </>
+    </div>
   );
 }

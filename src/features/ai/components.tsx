@@ -11,21 +11,47 @@ const initialState: AiSearchState = {};
 export function AiCoachSearchForm() {
   const [state, action, pending] = useActionState(naturalLanguageCoachSearchAction, initialState);
   return (
-    <section className="mt-5 rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-5">
+    <section className="mt-5 rounded-2xl border border-[#28323c] bg-[#161c22] p-6 shadow-md">
       <div className="max-w-3xl">
-        <p className="text-sm font-bold uppercase tracking-[0.14em] text-[var(--accent)]">AI-assisted search</p>
-        <h2 className="mt-2 text-2xl font-black">Describe the coach you need</h2>
-        <p className="mt-2 text-[var(--muted)]">We translate your description into ordinary filters, then search real CoachConnect profiles.</p>
+        <p className="text-xs font-black uppercase tracking-[0.16em] text-[#e3fe00] font-heading flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-[#e3fe00] animate-pulse"></span>
+          AI-Assisted Intent Search
+        </p>
+        <h2 className="mt-2 text-2xl font-black uppercase tracking-tight text-white font-heading">Describe the coach you need</h2>
+        <p className="mt-1 text-sm text-[#9da9b4]">We translate your description into ordinary filters, then search real CoachConnect profiles.</p>
       </div>
       <form action={action} className="mt-4 grid gap-3 md:grid-cols-[1fr_auto]">
-        <label className="grid gap-2 font-bold">What are you working toward?
-          <input className="min-h-11 rounded-xl border border-[var(--line)] bg-white px-4 font-normal" maxLength={250} minLength={3} name="prompt" placeholder="A patient beginner running coach for my first 5K" required />
+        <label className="grid gap-2 text-xs font-black uppercase tracking-wider text-white">
+          What are you working toward?
+          <input
+            className="min-h-[44px] rounded-xl border border-[#28323c] bg-[#0d1114] px-4 font-normal text-white placeholder-[#9da9b4] focus:border-[#e3fe00] focus:ring-2 focus:ring-[#e3fe00] transition-colors"
+            maxLength={250}
+            minLength={3}
+            name="prompt"
+            placeholder="A patient beginner running coach for my first 5K"
+            required
+          />
         </label>
-        <button className="min-h-11 self-end rounded-xl bg-[var(--accent)] px-6 font-bold text-white disabled:opacity-60" disabled={pending} type="submit">
-          {pending ? "Translating…" : "Search with AI"}
+        <button
+          className="min-h-[44px] self-end rounded-xl bg-[#e3fe00] px-6 font-black uppercase text-xs tracking-wider text-[#0d1114] transition-all hover:bg-[#cce400] active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer font-heading shadow-[0_0_15px_rgba(227,254,0,0.15)] flex items-center justify-center gap-2"
+          disabled={pending}
+          type="submit"
+        >
+          {pending ? (
+            <>
+              <span className="h-3 w-3 rounded-full border-2 border-[#0d1114] border-t-transparent animate-spin"></span>
+              Translating…
+            </>
+          ) : (
+            "Search with AI"
+          )}
         </button>
       </form>
-      {state.error && <p aria-live="polite" className="mt-3 rounded-xl bg-amber-50 p-3 font-semibold text-amber-900">{state.error}</p>}
+      {state.error && (
+        <p aria-live="polite" className="mt-3 rounded-xl border border-red-500/30 bg-red-950/40 p-3 text-sm font-semibold text-red-300">
+          {state.error}
+        </p>
+      )}
     </section>
   );
 }
@@ -53,15 +79,15 @@ export function AiFilterChips({ intent }: { intent: CoachSearchIntent }) {
 
   return (
     <div aria-label="AI filters" className="mt-4 flex flex-wrap items-center gap-2">
-      <span className="font-semibold">AI filters:</span>
+      <span className="text-xs font-black uppercase tracking-wider text-[#9da9b4]">AI filters:</span>
       {filters.map((filter) => (
         <Link
           aria-label={`Remove ${filter.label} filter ${filter.value}`}
-          className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm font-bold"
+          className="min-h-[44px] inline-flex items-center gap-1.5 rounded-full border border-[#e3fe00]/30 bg-[#e3fe00]/10 px-4 py-2 text-xs font-black text-[#e3fe00] transition-all hover:bg-[#e3fe00]/20 hover:border-[#e3fe00] active:scale-95"
           href={removalHref(intent, filter)}
           key={`${filter.kind}-${"index" in filter ? filter.index : filter.value}`}
         >
-          {filter.value} ×
+          {filter.value} <span className="text-sm">×</span>
         </Link>
       ))}
     </div>
