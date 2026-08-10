@@ -19,6 +19,9 @@ describe("coach search intent schema", () => {
       keywords: ["endurance"],
     });
     expect(fetcher).toHaveBeenCalledOnce();
+    const request = JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body));
+    expect(request.response_format.schema.properties.sport.enum).toHaveLength(25);
+    expect(request.response_format.schema.properties.sport.enum).toContain("Tennis");
   });
 
   it("rejects unknown coach-search enum values", () => {

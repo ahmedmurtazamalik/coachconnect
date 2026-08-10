@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { coachLevels, coachSports } from "@/src/features/coaches/schemas";
+import { coachLevels } from "@/src/features/coaches/schemas";
+import { SportSelector } from "@/src/features/sports/components";
 import { completeAthleteProfileAction, type AthleteProfileState } from "./actions";
 import type { AthleteProfileInput } from "./schemas";
 import { LocationPicker } from "@/src/components/location-map";
@@ -23,10 +24,7 @@ export function AthleteProfileForm({ profile }: { profile?: AthleteProfileFormVa
       <p className="mt-3 max-w-2xl leading-7 text-[var(--muted)]">Give coaches and other athletes helpful context about who you are and what you are training toward.</p>
       <form action={action} className="mt-7 grid gap-5">
         <label className="block text-sm font-extrabold">About you<textarea className={fieldClass} defaultValue={profile?.bio} maxLength={1000} minLength={30} name="bio" required rows={5} /></label>
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-extrabold">Sports</legend>
-          <div className="flex flex-wrap gap-4">{coachSports.map((sport) => <label className="flex min-h-11 items-center gap-2 font-semibold" key={sport}><input defaultChecked={profile?.sports?.includes(sport)} name="sports" type="checkbox" value={sport} />{sport}</label>)}</div>
-        </fieldset>
+        <SportSelector initialSports={profile?.sports} />
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="block text-sm font-extrabold">Experience level<select className={fieldClass} defaultValue={profile?.experienceLevel ?? "Beginner"} name="experienceLevel" required>{coachLevels.map((level) => <option key={level} value={level}>{level}</option>)}</select></label>
           <label className="block text-sm font-extrabold">Location<input className={fieldClass} defaultValue={profile?.locationLabel} maxLength={100} minLength={2} name="locationLabel" required /></label>

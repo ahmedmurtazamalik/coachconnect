@@ -7,6 +7,7 @@ import {
   type CoachSearchIntent,
   type TrainingPlan,
 } from "./schemas";
+import { coachSports } from "@/src/features/coaches/schemas";
 
 export interface AiClient {
   parseCoachSearch(prompt: string): Promise<CoachSearchIntent>;
@@ -30,7 +31,7 @@ const coachSearchJsonSchema: JsonSchema = {
   additionalProperties: false,
   required: ["keywords"],
   properties: {
-    sport: { type: "string", enum: ["Basketball", "Strength", "Running"] },
+    sport: { type: "string", enum: [...coachSports] },
     level: { type: "string", enum: ["Beginner", "Intermediate", "Advanced"] },
     coachingStyle: { type: "string", maxLength: 100 },
     keywords: { type: "array", maxItems: 5, items: { type: "string", maxLength: 50 } },

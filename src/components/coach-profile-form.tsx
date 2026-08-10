@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 import { completeCoachProfileAction, type CoachProfileState } from "@/src/features/coaches/actions";
-import { coachLevels, coachSports, type CoachProfileInput } from "@/src/features/coaches/schemas";
+import { coachLevels, type CoachProfileInput } from "@/src/features/coaches/schemas";
+import { SportSelector } from "@/src/features/sports/components";
 import { LocationPicker } from "./location-map";
 
 const fieldClass = "mt-2 w-full rounded-xl border border-[var(--line)] bg-white px-4 py-3";
@@ -21,10 +22,7 @@ export function CoachProfileForm({ profile }: { profile?: CoachProfileFormValue 
       <form action={action} className="mt-6 space-y-5">
         <label className="block text-sm font-bold">Headline<input className={fieldClass} defaultValue={profile?.headline} maxLength={120} minLength={10} name="headline" required /></label>
         <label className="block text-sm font-bold">Bio<textarea className={fieldClass} defaultValue={profile?.bio} maxLength={1200} minLength={30} name="bio" required rows={5} /></label>
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-bold">Sports</legend>
-          <div className="flex flex-wrap gap-4">{coachSports.map((sport) => <label className="flex min-h-11 items-center gap-2" key={sport}><input defaultChecked={profile?.sports?.includes(sport)} name="sports" type="checkbox" value={sport} />{sport}</label>)}</div>
-        </fieldset>
+        <SportSelector initialSports={profile?.sports} />
         <label className="block text-sm font-bold">Specialties<input className={fieldClass} defaultValue={profile?.specialties?.join(", ")} name="specialties" placeholder="Shooting form, ball handling" required /></label>
         <fieldset className="space-y-2">
           <legend className="text-sm font-bold">Levels</legend>

@@ -1,6 +1,34 @@
 import { z } from "zod";
 
-export const coachSports = ["Basketball", "Strength", "Running"] as const;
+// Curated from widely participated Olympic and international federation sports.
+// Source reference: https://olympics.com/en/sports/
+export const coachSports = [
+  "Basketball",
+  "Football (Soccer)",
+  "Cricket",
+  "Tennis",
+  "Swimming",
+  "Running",
+  "Cycling",
+  "Volleyball",
+  "Badminton",
+  "Table Tennis",
+  "Baseball",
+  "Softball",
+  "Rugby",
+  "Hockey",
+  "Golf",
+  "Boxing",
+  "Martial Arts",
+  "Wrestling",
+  "Gymnastics",
+  "Weightlifting",
+  "Strength",
+  "Rowing",
+  "Skiing",
+  "Padel",
+  "Yoga",
+] as const;
 export const coachLevels = ["Beginner", "Intermediate", "Advanced"] as const;
 export const trainingFormats = ["ONLINE", "IN_PERSON"] as const;
 

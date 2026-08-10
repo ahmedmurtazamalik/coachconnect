@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coachSearchSchema } from "@/src/features/coaches/schemas";
+import { coachProfileSchema, coachSearchSchema, coachSports } from "@/src/features/coaches/schemas";
 import { filterCoachSummaries, filterCoachSummariesByIntent } from "@/src/features/coaches/service";
 
 const coaches = [
@@ -24,6 +24,25 @@ const coaches = [
 ];
 
 describe("coach discovery", () => {
+  it("offers a curated catalog of 25 sports and accepts selections beyond the original three", () => {
+    expect(coachSports).toHaveLength(25);
+    expect(coachSports).toContain("Tennis");
+    expect(coachProfileSchema.safeParse({
+      headline: "Technical tennis coaching",
+      bio: "Focused individual coaching for athletes who want repeatable progress.",
+      sports: ["Tennis"],
+      specialties: ["Serve technique"],
+      levels: ["Beginner"],
+      coachingStyle: "Technical",
+      hourlyRateCents: 5000,
+      locationLabel: "Central court",
+      latitude: 31.5,
+      longitude: 74.3,
+      trainingFormats: ["IN_PERSON"],
+      photoPath: "/coaches/coach-01.jpg",
+    }).success).toBe(true);
+  });
+
   it("normalizes URL filters", () => {
     expect(coachSearchSchema.parse({ sport: "Basketball", keyword: "  SHOOTING  " })).toEqual({
       sport: "Basketball",
