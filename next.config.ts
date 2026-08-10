@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
     localPatterns: [
       { pathname: "/coachconnect-mark.svg", search: "" },
       { pathname: "/coaches/**", search: "" },
+      { pathname: "/sports/**", search: "" },
       { pathname: "/api/profile-photos/**", search: "" },
     ],
   },

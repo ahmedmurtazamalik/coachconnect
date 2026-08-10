@@ -15,6 +15,14 @@ const steps = [
 ];
 
 const sports = ["Basketball", "Strength", "Running", "Beginner friendly", "Technical coaching", "Focused sessions"];
+const featuredSports = [
+  { name: "Basketball", image: "/sports/basketball.jpg" },
+  { name: "Football (Soccer)", image: "/sports/football.jpg" },
+  { name: "Running", image: "/sports/running.jpg" },
+  { name: "Strength", image: "/sports/strength.jpg" },
+  { name: "Swimming", image: "/sports/swimming.jpg" },
+  { name: "Tennis", image: "/sports/tennis.jpg" },
+] as const;
 
 export default async function HomePage() {
   const [coaches, headerUser] = await Promise.all([listCoachSummaries({}), getSiteHeaderUser()]);
@@ -73,6 +81,20 @@ export default async function HomePage() {
             <span aria-hidden="true" className="contents">{sports.map((sport) => <span className="flex items-center gap-5 whitespace-nowrap text-sm font-extrabold uppercase tracking-[0.14em] text-[var(--muted)]" key={`duplicate-${sport}`}><span className="text-[var(--gold)]">✦</span>{sport}</span>)}</span>
           </div>
         </div>
+
+        <section className="section-pad bg-[var(--surface-soft)]" aria-labelledby="popular-sports-heading">
+          <div className="mx-auto max-w-7xl">
+            <p className="eyebrow">Find your starting point</p>
+            <h2 className="section-title mt-5" id="popular-sports-heading">Popular sports, real coaching</h2>
+            <p className="section-lead">Explore a few of the sports available in our expanded catalog, then filter coaches across all 25 options.</p>
+            <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-3">
+              {featuredSports.map((sport) => <Link className="group relative min-h-52 overflow-hidden rounded-[1.5rem] bg-[var(--foreground)]" data-interactive="card" href={`/coaches?sport=${encodeURIComponent(sport.name)}`} key={sport.name}>
+                <Image alt={`${sport.name} coaching`} className="absolute inset-0 h-full w-full object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-65" height={640} src={sport.image} width={960} />
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-5 pt-12 text-lg font-black text-white sm:text-2xl">{sport.name}</span>
+              </Link>)}
+            </div>
+          </div>
+        </section>
 
         <section className="section-anchor section-pad" id="how-it-works">
           <div className="mx-auto max-w-7xl">

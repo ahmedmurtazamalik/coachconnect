@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compare } from "bcryptjs";
@@ -14,10 +14,14 @@ describe("demo seed data", () => {
     expect(sports).toEqual(new Set(["Basketball", "Strength", "Running"]));
   });
 
-  it("provides local artwork for every coach profile", () => {
+  it("provides local stock photography for every coach profile", () => {
     expect(
-      DEMO_COACHES.every((coach) => existsSync(join(process.cwd(), "public", coach.photoPath))),
+      DEMO_COACHES.every((coach) => {
+        const path = join(process.cwd(), "public", coach.photoPath);
+        return existsSync(path) && statSync(path).size > 60_000;
+      }),
     ).toBe(true);
+    expect(existsSync(join(process.cwd(), "scripts", "generate_coach_images.py"))).toBe(false);
   });
 
   it("provides stable athlete and coach demo accounts", () => {

@@ -36,6 +36,9 @@ describe("CoachConnect landing page", () => {
     expect(screen.getAllByRole("link", { name: /How it works/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: "How CoachConnect works" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Coaching built around your goal" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Popular sports, real coaching" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Basketball coaching" }).getAttribute("src")).toContain("sports%2Fbasketball.jpg");
+    expect(screen.getAllByRole("img", { name: /coaching$/ })).toHaveLength(6);
     expect(screen.getByRole("heading", { name: "Ready to train with direction?" })).toBeTruthy();
     expect(screen.getByRole("contentinfo")).toBeTruthy();
     expect(screen.getByRole("link", { name: "View Amina Yusuf's profile" }).getAttribute("href")).toBe("/coaches/coach-1");

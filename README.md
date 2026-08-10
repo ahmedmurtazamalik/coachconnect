@@ -31,6 +31,12 @@ The app will be available at <http://localhost:3000>. The container startup appl
 
 CoachConnect uses Leaflet with OpenStreetMap tiles for profile location selection and public profile maps. No API key, billing account, or payment card is required. Keep the visible OpenStreetMap attribution and follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). For sustained commercial traffic, configure a dedicated OSM-compatible tile provider instead of relying on the community tile service.
 
+## Sports and photography
+
+Coach and athlete profiles use a curated 25-sport catalog based primarily on the [official Olympic sports directory](https://olympics.com/en/sports/), with Strength, Yoga, and Padel retained as commonly coached marketplace categories. Users can add up to three sports from a compact dropdown rather than scanning a long checkbox list.
+
+Demo coach cards and the homepage sports gallery use bundled Wikimedia Commons and Unsplash stock photography rather than generated initials artwork. See [`STOCK_IMAGE_SOURCES.md`](./STOCK_IMAGE_SOURCES.md) for the source manifest and license reference.
+
 ### Native Node path
 
 Start PostgreSQL using `docker compose up -d db`, then run:

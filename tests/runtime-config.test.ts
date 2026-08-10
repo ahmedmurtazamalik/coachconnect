@@ -27,6 +27,10 @@ describe("runtime and development configuration", () => {
     vi.resetModules();
     const dockerConfig = (await import("@/next.config")).default;
     expect(dockerConfig.output).toBe("standalone");
+    expect(dockerConfig.images?.localPatterns).toEqual(expect.arrayContaining([
+      expect.objectContaining({ pathname: "/coaches/**" }),
+      expect.objectContaining({ pathname: "/sports/**" }),
+    ]));
   });
 
   it("keeps development services local and demo seeding opt-in", () => {
