@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/src/features/auth/guards";
 import { prisma } from "@/src/lib/prisma";
+import { hasValidCoordinates } from "@/src/features/profiles/public-identity";
 import { roleAfterProfileDeletion, shouldDeletePhotoAfterProfileDeletion } from "./policy";
 
 async function assertLiveUser(tx: Prisma.TransactionClient, userId: string, role?: "ATHLETE" | "DUAL") {
@@ -30,6 +31,29 @@ export async function becomeDualAction() {
     await tx.user.update({ where: { id: user.id }, data: { role: "DUAL" } });
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   redirect("/dashboard?notice=Complete+your+coach+profile");
+}
+
+export async function cancelCoachProfileSetupAction() {
+  const user = await requireUser();
+  if (user.role !== "DUAL") redirect("/dashboard");
+  await prisma.$transaction(async tx => {
+    const liveUser = await tx.user.findUnique({
+      where: { id: user.id },
+      select: {
+        role: true,
+        deletedAt: true,
+        coachProfile: { select: { userId: true } },
+        athleteProfile: { select: { latitude: true, longitude: true } },
+      },
+    });
+    const athleteComplete = hasValidCoordinates(liveUser?.athleteProfile ?? null);
+    if (!liveUser || liveUser.deletedAt || liveUser.role !== "DUAL" || liveUser.coachProfile || !athleteComplete) {
+      throw new Error("COACH_SETUP_NOT_CANCELLABLE");
+    }
+    await tx.user.update({ where: { id: user.id }, data: { role: "ATHLETE" } });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  revalidatePath("/dashboard");
+  redirect("/dashboard?notice=Coach+profile+setup+cancelled");
 }
 
 export async function deleteCoachProfileAction() {

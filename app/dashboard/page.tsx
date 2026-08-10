@@ -11,6 +11,7 @@ import { BookingCard } from "@/src/features/bookings/components";
 import { listAthleteBookings, listCoachBookings } from "@/src/features/bookings/queries";
 import { getCoachProfileForEditing, hasCoachProfile } from "@/src/features/coaches/queries";
 import { AccountSettings } from "@/src/features/account/components";
+import { cancelCoachProfileSetupAction } from "@/src/features/account/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function DashboardPage({ searchParams = Promise.resolve({})
     return <><SiteHeader user={user} /><main className="mx-auto min-h-screen max-w-5xl px-6 py-16"><p className="text-sm font-bold uppercase tracking-[0.18em] text-[var(--accent)]">Athlete onboarding</p><h1 className="mt-3 text-5xl font-black">Tell us what you’re training for</h1><AthleteProfileForm /><AccountSettings name={user.name ?? ""} role={user.role} onboarding /></main></>;
   }
   if (isCoach && !(await hasCoachProfile(user.id))) {
-    return <><SiteHeader user={user} /><main className="mx-auto min-h-screen max-w-5xl px-6 py-16"><p className="text-sm font-bold uppercase tracking-[0.18em] text-[var(--accent)]">Coach onboarding</p><h1 className="mt-3 text-5xl font-black">Complete your public profile</h1><CoachProfileForm /><AccountSettings name={user.name ?? ""} role={user.role} onboarding /></main></>;
+    return <><SiteHeader user={user} /><main className="mx-auto min-h-screen max-w-5xl px-6 py-16"><p className="text-sm font-bold uppercase tracking-[0.18em] text-[var(--accent)]">Coach onboarding</p><h1 className="mt-3 text-5xl font-black">Complete your public profile</h1>{user.role === "DUAL" && <form action={cancelCoachProfileSetupAction} className="mt-6"><button className="min-h-11 rounded-xl border border-[var(--line)] px-5 font-bold" type="submit">Cancel coach profile setup</button></form>}<CoachProfileForm /><AccountSettings name={user.name ?? ""} role={user.role} onboarding /></main></>;
   }
 
   const [athleteBookings, coachBookings, availability, coachProfile] = await Promise.all([

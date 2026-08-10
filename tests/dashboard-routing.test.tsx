@@ -97,6 +97,17 @@ describe("dashboard routing", () => {
     expect(listCoachBookingsMock).not.toHaveBeenCalled();
   });
 
+  it("lets an athlete cancel an unfinished coach-profile setup", async () => {
+    requireUserMock.mockResolvedValue({ id: "dual-transition", name: "Alex", role: "DUAL" });
+    getAthleteProfileForEditingMock.mockResolvedValue({ bio: "Athlete profile", latitude: 31.5, longitude: 74.3 });
+    hasCoachProfileMock.mockResolvedValue(false);
+
+    render(await DashboardPage());
+
+    expect(screen.getByText("Coach onboarding")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancel coach profile setup" })).toBeTruthy();
+  });
+
   it("shows separate athlete and coach booking areas for a dual account", async () => {
     requireUserMock.mockResolvedValue({ id: "dual-1", name: "Dual User", role: "DUAL" });
     hasCoachProfileMock.mockResolvedValue(true);
