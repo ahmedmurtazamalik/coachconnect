@@ -39,6 +39,7 @@ describe("runtime and development configuration", () => {
     expect(compose).toContain('"127.0.0.1:5432:5432"');
     expect(compose).toContain('"127.0.0.1:3000:3000"');
     expect(compose).toContain("SEED_DEMO_DATA");
+    expect(compose).toContain("DIRECT_URL: postgresql://coachconnect:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/coachconnect?schema=public");
     expect(compose).toContain('if [ \\"$SEED_DEMO_DATA\\" = \\"true\\" ]');
   });
 });

@@ -21,6 +21,7 @@ services:
       target: development
     environment:
       DATABASE_URL: postgresql://coachconnect:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/coachconnect?schema=public
+      DIRECT_URL: postgresql://coachconnect:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/coachconnect?schema=public
       AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env; generate it with openssl rand -base64 32}
       NEXTAUTH_URL: http://localhost:3000
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
