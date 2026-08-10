@@ -56,7 +56,7 @@ describe("booking service contracts", () => {
   it("lets the booked coach atomically complete a confirmed booking", async () => {
     const markCompletedIfConfirmed = vi.fn().mockResolvedValue(true);
     await completeBooking("booking-1", coach, { markCompletedIfConfirmed });
-    expect(markCompletedIfConfirmed).toHaveBeenCalledWith("booking-1", "coach-1", expect.any(Date));
+    expect(markCompletedIfConfirmed).toHaveBeenCalledWith("booking-1", "coach-1");
   });
 
   it("rejects stale, completed, or foreign completion", async () => {

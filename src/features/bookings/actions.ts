@@ -100,7 +100,7 @@ export async function completeBookingAction(bookingId: string): Promise<never> {
   let message = "Booking marked completed.";
   try {
     await withLiveActor(user.id, "COACH", (tx, actor) => completeBooking(bookingId, actor, {
-      markCompletedIfConfirmed: async (id, coachId, now) => (await tx.booking.updateMany({ where: { id, coachId, status: "CONFIRMED", slot: { endsAt: { lte: now } } }, data: { status: "COMPLETED" } })).count === 1,
+      markCompletedIfConfirmed: async (id, coachId) => (await tx.booking.updateMany({ where: { id, coachId, status: "CONFIRMED" }, data: { status: "COMPLETED" } })).count === 1,
     }));
     revalidatePath("/dashboard");
   } catch { message = "That booking is missing, already completed, or no longer completable."; }

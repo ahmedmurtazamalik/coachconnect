@@ -19,7 +19,7 @@ type CancelRepository = {
 };
 
 type CompleteRepository = {
-  markCompletedIfConfirmed: (bookingId: string, coachId: string, now: Date) => Promise<boolean>;
+  markCompletedIfConfirmed: (bookingId: string, coachId: string) => Promise<boolean>;
 };
 
 export async function reserveBooking(
@@ -68,11 +68,10 @@ export async function completeBooking(
   rawBookingId: string,
   actor: BookingActor,
   repository: CompleteRepository,
-  now = new Date(),
 ): Promise<void> {
   if (!["COACH", "DUAL"].includes(actor.role)) throw new Error("COACH_ROLE_REQUIRED");
   const bookingId = bookingIdSchema.parse(rawBookingId);
-  const completed = await repository.markCompletedIfConfirmed(bookingId, actor.id, now);
+  const completed = await repository.markCompletedIfConfirmed(bookingId, actor.id);
   if (!completed) throw new Error("BOOKING_NOT_COMPLETABLE");
 }
 

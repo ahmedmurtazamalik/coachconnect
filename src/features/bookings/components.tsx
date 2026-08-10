@@ -21,12 +21,12 @@ export function SlotPicker({ slots }: { slots: Array<{ id: string; startsAt: Dat
 
   return (
     <div className="grid gap-4">
-      {!billingSaved ? <form className="grid gap-3 rounded-xl border border-[var(--line)] p-4" onSubmit={(event) => { event.preventDefault(); setBillingSaved(true); }}>
-        <h3 className="font-black">Mock billing details</h3>
-        <p className="text-sm text-[var(--muted)]">Demo only. These details stay in your browser, are never sent or stored, and no charge is made.</p>
-        <label className="grid gap-1 font-bold">Name on card<input autoComplete="cc-name" className="rounded-xl border p-3 font-normal" maxLength={100} minLength={2} required /></label>
-        <label className="grid gap-1 font-bold">Card number<input aria-label="Card number" autoComplete="cc-number" className="rounded-xl border p-3 font-normal" inputMode="numeric" maxLength={19} minLength={13} pattern="[0-9 ]{13,19}" placeholder="4242 4242 4242 4242" required /></label>
-        <div className="grid grid-cols-2 gap-3"><label className="grid gap-1 font-bold">Expiry<input autoComplete="cc-exp" className="rounded-xl border p-3 font-normal" pattern="(0[1-9]|1[0-2])\/[0-9]{2}" placeholder="MM/YY" required /></label><label className="grid gap-1 font-bold">CVC<input autoComplete="cc-csc" className="rounded-xl border p-3 font-normal" inputMode="numeric" maxLength={4} minLength={3} pattern="[0-9]{3,4}" required type="password" /></label></div>
+      {!billingSaved ? <form className="grid min-w-0 gap-3 overflow-hidden rounded-xl border border-[var(--line)] p-4" onSubmit={(event) => { event.preventDefault(); setBillingSaved(true); }}>
+        <h3 className="font-black">Billing details</h3>
+        <p className="text-sm text-[var(--muted)]">Enter your card details to continue. Your details are validated in this browser and are not stored.</p>
+        <label className="grid min-w-0 gap-1 font-bold">Name on card<input autoComplete="cc-name" className="min-w-0 w-full rounded-xl border p-3 font-normal" maxLength={100} minLength={2} required /></label>
+        <label className="grid min-w-0 gap-1 font-bold">Card number<input aria-label="Card number" autoComplete="cc-number" className="min-w-0 w-full rounded-xl border p-3 font-normal" inputMode="numeric" maxLength={19} minLength={13} pattern="[0-9 ]{13,19}" placeholder="4242 4242 4242 4242" required /></label>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="grid min-w-0 gap-1 font-bold">Expiry<input autoComplete="cc-exp" className="min-w-0 w-full rounded-xl border p-3 font-normal" pattern="(0[1-9]|1[0-2])\/[0-9]{2}" placeholder="MM/YY" required /></label><label className="grid min-w-0 gap-1 font-bold">CVC<input autoComplete="cc-csc" className="min-w-0 w-full rounded-xl border p-3 font-normal" inputMode="numeric" maxLength={4} minLength={3} pattern="[0-9]{3,4}" required type="password" /></label></div>
         <button className="min-h-12 rounded-xl bg-[var(--foreground)] px-6 font-black text-white" type="submit">Save billing details</button>
       </form> : <>
       <div className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 p-4"><p className="font-bold text-emerald-900">Billing details validated for this request.</p><button className="font-bold text-[var(--accent)] underline" onClick={() => setBillingSaved(false)} type="button">Change</button></div>
@@ -60,10 +60,11 @@ export function BookingCard({ booking, role }: { booking: DashboardBooking; role
           <h3 className="mt-1 text-xl font-black">{role === "ATHLETE" ? "With" : "Athlete"}: {booking.otherPartyName}</h3>
         </div>
         {role === "ATHLETE" && booking.coachExists && <Link className="font-bold text-[var(--accent)] underline" href={`/coaches/${booking.coachId}`}>Coach profile</Link>}
+        {role === "COACH" && booking.athleteExists && booking.athleteId && <Link className="font-bold text-[var(--accent)] underline" href={`/athletes/${booking.athleteId}`}>Athlete profile</Link>}
       </div>
       <p className="mt-3 font-semibold">{formatSlot(booking.startsAt, booking.endsAt)}</p>
       {booking.goal && <p className="mt-2 text-[var(--muted)]">Goal: {booking.goal}</p>}
-      {((role === "ATHLETE" && (booking.status === "REQUESTED" || booking.status === "CONFIRMED")) || (role === "COACH" && booking.status === "CONFIRMED" && new Date(booking.endsAt) <= new Date())) && (
+      {((role === "ATHLETE" && (booking.status === "REQUESTED" || booking.status === "CONFIRMED")) || (role === "COACH" && booking.status === "CONFIRMED")) && (
         <form action={action} className="mt-4">
           <button className="min-h-11 rounded-xl border border-[var(--foreground)] px-4 font-bold" type="submit">{role === "ATHLETE" ? "Cancel booking" : "Mark completed"}</button>
         </form>
